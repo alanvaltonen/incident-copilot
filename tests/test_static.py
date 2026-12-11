@@ -61,6 +61,7 @@ def test_static_site_and_offline_zip(tmp_path, monkeypatch):
     assert '"apiBase": "https://api.example.test"' in cfg
     html = (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert "connect-src 'self' https://api.example.test" in html
+    assert 'src="static/app.js?v=' in html and 'href="static/styles.css?v=' in html   # cache busting
 
     z = build_static.build_zip(None)
     names = zipfile.ZipFile(z).namelist()
