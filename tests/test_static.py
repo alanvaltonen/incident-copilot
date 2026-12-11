@@ -50,7 +50,7 @@ def test_static_site_and_offline_zip(tmp_path, monkeypatch):
     monkeypatch.setattr(build_static, "ROOT", tmp_path)
     static = tmp_path / "static-src"          # a copy, so the test never writes into app/static
     static.mkdir()
-    for name in ("index.html", "styles.css", "app.js", "favicon.svg"):
+    for name in ("index.html", "styles.css", "app.js", "favicon.svg", "ops.html", "ops.js"):
         (static / name).write_bytes((STATIC / name).read_bytes())
     (static / "demo-data.js").write_text("window.DEMO_DATA = null;", encoding="utf-8")
     monkeypatch.setattr(build_static, "STATIC", static)

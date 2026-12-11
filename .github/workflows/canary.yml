@@ -1,0 +1,31 @@
+# Canary: one real investigation on the deployed API, checked against the answer key (about $0.004 a run).
+# Manual for now: Actions > canary > Run workflow. A failed run e-mails the repository owner (GitHub default).
+# To run it weekly, uncomment the schedule (about $0.02 a month).
+name: canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      incident:
+        description: incident to investigate
+        default: inc-008
+  # schedule:
+  #   - cron: "0 7 * * 1"     # Mondays 07:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pip install httpx==0.29.0
+      - run: python scripts/canary.py "${API_BASE}" "${INCIDENT}"
+        env:
+          API_BASE: ${{ vars.API_BASE || 'https://incident-copilot-5ygi.onrender.com' }}
+          INCIDENT: ${{ inputs.incident || 'inc-008' }}

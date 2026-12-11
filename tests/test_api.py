@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.limits import Concurrency, DailyBudget, RateLimiter
+from app.monitoring import Metrics
 from app.llm import LLMError
 from app.schemas import TriageOutcome, TriageResult
 
@@ -45,6 +46,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "rate_limiter", RateLimiter(100, 600))
     monkeypatch.setattr(main, "concurrency", Concurrency(2))
     monkeypatch.setattr(main, "budget", DailyBudget(1.0, 0.02, tmp_path / "spend.json"))
+    monkeypatch.setattr(main, "metrics", Metrics(tmp_path / "metrics.json", 1.0))
     main._proposals.clear()
     return TestClient(main.app)
 

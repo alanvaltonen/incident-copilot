@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Copilot · Ops</title>
+  <meta name="description" content="Today's traffic, cost, latency and quality signals of the Incident Copilot demo.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="ops">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="15.5" cy="7.5" r="1.6" fill="currentColor"/><path d="M5 15h15" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg>
+      <span class="brand-name">Incident Copilot</span>
+      <span class="brand-for">Ops · live service health</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="live-status" id="ops-status" aria-live="polite">Loading…</span>
+      <a class="meta-link" href="../">Back to the demo</a>
+    </div>
+  </header>
+
+  <main class="ops-main" id="ops" aria-busy="true">
+    <p class="ops-intro">Today in UTC, from the live API. Counts and numbers only: no IP addresses, no incident text,
+      no model output are stored. Refreshes every 30 s.</p>
+    <div id="ops-body"></div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="ops.js"></script>
+</body>
+</html>

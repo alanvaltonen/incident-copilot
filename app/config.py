@@ -47,3 +47,4 @@ SPEND_PATH = Path(os.getenv("SPEND_PATH", ROOT / "runtime" / "spend.json"))
 # Other sites allowed to call this API from the browser, comma-separated
 # (e.g. the GitHub Pages copy of the page: https://<user>.github.io). Empty = same origin only.
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+METRICS_PATH = Path(os.getenv("METRICS_PATH", ROOT / "runtime" / "metrics.json"))

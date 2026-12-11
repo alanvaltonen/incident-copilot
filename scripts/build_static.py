@@ -30,7 +30,7 @@ from app import main  # noqa: E402
 
 STATIC = ROOT / "app" / "static"
 RECORDINGS = ROOT / "demo" / "recordings"
-ASSETS = ["styles.css", "app.js", "favicon.svg", "demo-data.js"]
+ASSETS = ["styles.css", "app.js", "favicon.svg", "demo-data.js", "ops.js"]
 
 
 def demo_data() -> dict:
@@ -78,6 +78,13 @@ def build_copy(dest: Path, api_base: str | None, docs_url: str | None) -> None:
         html = html.replace('<meta charset="utf-8">',
                             f'<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="{csp}">', 1)
     (dest / "index.html").write_bytes(html.encode("utf-8"))
+    ops = (STATIC / "ops.html").read_text(encoding="utf-8")       # the ops page sits next to its assets
+    for name in ("config.js", "ops.js", "styles.css"):
+        digest = hashlib.sha256((dest / "static" / name).read_bytes()).hexdigest()[:10]
+        ops = ops.replace(f'"{name}"', f'"{name}?v={digest}"')
+    if api_base:
+        ops = ops.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="{csp}">', 1)
+    (dest / "static" / "ops.html").write_bytes(ops.encode("utf-8"))
 
 
 def build_zip(docs_url: str | None) -> Path:

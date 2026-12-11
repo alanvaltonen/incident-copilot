@@ -104,6 +104,7 @@ function initModeSwitch() {
   }
   const docs = $("#docs-link");
   if (CFG.docsUrl) { docs.href = CFG.docsUrl; docs.hidden = false; }
+  $("#ops-link").hidden = CFG.apiBase == null;      // the ops page needs the live API
 }
 const demoCode = () => sessionStorage.getItem("demo-code") ?? "";
 
@@ -309,7 +310,8 @@ async function streamLive(id, run) {
 }
 
 function onEvent(id, run, ev) {
-  if (ev.type === "triage") {
+  if (ev.type === "triage_start") run.runId = ev.run_id;
+  else if (ev.type === "triage") {
     run.triage = ev;
     Object.assign(run.steps[0], { pending: false, ok: true,
       preview: `${ev.result.severity} · ${ev.result.affected_service} · ${ev.result.probable_cause_category}` });
@@ -435,6 +437,7 @@ async function renderResult(run) {
           stat("Tokens out", (usage.output_tokens + (tri.output_tokens ?? 0)).toLocaleString("en")),
           stat("Cost", fmtUsd(totalCost)), stat("Model time", `${totalLatency.toFixed(1)} s`),
           stat("Source", run.replay ? `recorded ${run.replay.recorded_at.slice(0, 10)}` : "live"))),
+        run.replay ? null : feedbackBlock(run),
         answerKey(inv)))
   );
 }
@@ -503,6 +506,33 @@ function proposalBlock(p, local) {
     h("p", {}, p.reason),
     p.status === "pending" ? buttons : null,
     note));
+}
+
+// Online quality signal: one vote per live run, counted on the ops page.
+function feedbackBlock(run) {
+  const note = h("p", { class: "proposal-note", "aria-live": "polite" });
+  if (run.vote != null) {
+    note.textContent = "Thanks, your vote is recorded.";
+    return block("Was this investigation useful?", note);
+  }
+  const vote = async (helpful) => {
+    yes.disabled = no.disabled = true;
+    try {
+      const res = await fetch(apiUrl(`/api/runs/${run.runId}/feedback`), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ helpful }) });
+      if (!res.ok && res.status !== 409) throw new Error(`server answered ${res.status}`);
+      run.vote = helpful;
+      buttons.remove();
+      note.textContent = "Thanks, your vote is recorded.";
+    } catch (err) {
+      note.textContent = `Could not record the vote (${err.message}).`;
+      yes.disabled = no.disabled = false;
+    }
+  };
+  const yes = h("button", { class: "btn", type: "button", on: { click: () => vote(true) } }, icon("check"), "Useful");
+  const no = h("button", { class: "btn", type: "button", on: { click: () => vote(false) } }, icon("x"), "Not useful");
+  const buttons = h("div", { class: "proposal-buttons" }, yes, no);
+  return block("Was this investigation useful?", h("div", {}, buttons, note));
 }
 
 function answerKey(inv) {

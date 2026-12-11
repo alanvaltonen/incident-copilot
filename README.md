@@ -51,6 +51,7 @@ Built as a learning project following an AI-engineer roadmap; each stage has its
 | UI | Streaming investigation page | [06](docs/06-web-ui.md) |
 | Security | Budget cap, rate limits, CSP, injection defence | [07](docs/07-security.md) |
 | Release | Live + recorded fallback + offline copy | [08](docs/08-release.md) |
+| Monitoring | Run metrics, cost, latency, quality signals, votes, Ops page, canary | [09](docs/09-monitoring.md) |
 
 ## Run locally
 

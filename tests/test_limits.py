@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import config, main
 from app.limits import Concurrency, DailyBudget, RateLimiter
+from app.monitoring import Metrics
 from app.llm import LLMClient, LLMError
 from tests.test_api import events, fake_investigate, fake_triage
 
@@ -62,6 +63,7 @@ def api(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "rate_limiter", RateLimiter(2, 600))
     monkeypatch.setattr(main, "concurrency", Concurrency(2))
     monkeypatch.setattr(main, "budget", DailyBudget(1.0, 0.02, tmp_path / "spend.json"))
+    monkeypatch.setattr(main, "metrics", Metrics(tmp_path / "metrics.json", 1.0))
     return TestClient(main.app)
 
 

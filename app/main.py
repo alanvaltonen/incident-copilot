@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -19,11 +20,13 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
 from app import config, store
 from app.agent import investigate
 from app.limits import Concurrency, DailyBudget, RateLimiter
+from app.monitoring import Metrics
 from app.llm import LLMClient, LLMError
 from app.triage import run_triage
 
@@ -35,6 +38,7 @@ app = FastAPI(title="Incident Copilot", docs_url="/api/docs", redoc_url=None)
 rate_limiter = RateLimiter(config.RATE_LIMIT_RUNS, config.RATE_LIMIT_WINDOW_S)
 concurrency = Concurrency(config.MAX_CONCURRENT_RUNS)
 budget = DailyBudget(config.DAILY_BUDGET_USD, config.RUN_RESERVE_USD, config.SPEND_PATH)
+metrics = Metrics(config.METRICS_PATH, config.DAILY_BUDGET_USD)
 
 
 def _real_llm() -> LLMClient:
@@ -136,8 +140,27 @@ def _stream(incident: dict, release: Callable[[], None]) -> Iterator[str]:
         release()
 
 
+def _cost(*usages: dict | None) -> tuple[float, int, int]:
+    us = [u or {} for u in usages]
+    return (sum(u.get("cost_usd", 0) for u in us), sum(u.get("input_tokens", 0) for u in us),
+            sum(u.get("output_tokens", 0) for u in us))
+
+
 def _stream_run(incident: dict) -> Iterator[str]:
+    """Wraps the run so every start has exactly one recorded end: completed, model_error or aborted."""
     run_id = uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+    end = {"outcome": "aborted", "usage": (0.0, 0, 0), "final": None}
+    metrics.run_started(run_id, incident["id"])
+    try:
+        yield from _run_events(incident, run_id, end)
+    finally:   # also runs when the visitor closes the tab mid-run (GeneratorExit)
+        cost, tin, tout = end["usage"]
+        metrics.run_finished(run_id, incident["id"], end["outcome"], time.perf_counter() - started, cost,
+                             tin, tout, end["final"])
+
+
+def _run_events(incident: dict, run_id: str, end: dict) -> Iterator[str]:
     llm = llm_factory()
     budget.count_run()
     with _lock:
@@ -147,8 +170,10 @@ def _stream_run(incident: dict) -> Iterator[str]:
         triage = run_triage(incident, llm, run_id=run_id)
     except LLMError as exc:
         _runs[run_id]["status"] = "error"
+        end["outcome"] = "model_error"
         yield _sse({"type": "error", "stage": "triage", "message": str(exc)})
         return
+    end["usage"] = _cost(triage.usage)
     yield _sse({"type": "triage", "result": triage.final.model_dump(),
                 "guardrail_notes": [n.model_dump() for n in triage.guardrail_notes], "usage": triage.usage})
 
@@ -162,8 +187,10 @@ def _stream_run(incident: dict) -> Iterator[str]:
                 for p in event["proposals"]:
                     _proposals[p["id"]] = {**p, "run_id": run_id, "incident_id": incident["id"]}
                 _runs[run_id]["status"] = "done"
+            end.update(outcome="completed", usage=_cost(triage.usage, event.get("usage")), final=event)
         elif event["type"] == "error":
             _runs[run_id]["status"] = "error"
+            end.update(outcome="model_error", usage=_cost(triage.usage, event.get("usage")))
         yield _sse(event)
 
 
@@ -180,15 +207,19 @@ def investigate_incident(incident_id: str, request: Request,
     incident = _incident_or_404(incident_id)
     # Checks from cheapest to most important; none of them costs an API call.
     if config.DEMO_ACCESS_CODE and not hmac.compare_digest((x_demo_code or "").encode(), config.DEMO_ACCESS_CODE.encode()):
+        metrics.refused("access_code")
         raise HTTPException(401, "This demo needs an access code. Ask the owner for one.")
     if not budget.can_start_run():
+        metrics.refused("budget")
         raise HTTPException(503, "Today's demo budget is used up. It resets at 00:00 UTC.",
                             headers={"Retry-After": "3600"})
     wait = rate_limiter.hit(client_ip(request))
     if wait:
+        metrics.refused("rate_limit")
         raise HTTPException(429, f"Too many investigations from your address. Try again in {int(wait)} s.",
                             headers={"Retry-After": str(int(wait))})
     if not concurrency.try_acquire():
+        metrics.refused("busy")
         raise HTTPException(429, "The server is busy with other investigations. Try again in about 20 s.",
                             headers={"Retry-After": "20"})
 
@@ -211,6 +242,8 @@ def _decide(action_id: str, status: str) -> dict:
         if proposal["status"] != "pending":
             raise HTTPException(409, f"action already {proposal['status']}")
         proposal["status"] = status
+    metrics.proposal_decided(status)
+    with _lock:
         return {**proposal, "executed": False,
                 "note": "Demo: the decision is recorded; nothing is executed against any system."}
 
@@ -223,6 +256,30 @@ def approve(action_id: str) -> dict:
 @app.post("/api/actions/{action_id}/reject")
 def reject(action_id: str) -> dict:
     return _decide(action_id, "rejected")
+
+
+class Feedback(BaseModel):
+    helpful: bool
+
+
+@app.post("/api/runs/{run_id}/feedback")
+def run_feedback(run_id: str, body: Feedback) -> dict:
+    """One vote per completed live run: the online quality signal next to the offline evals."""
+    with _lock:
+        run = _runs.get(run_id)
+        if run is None or run["status"] != "done":
+            raise HTTPException(404, f"unknown or unfinished run {run_id}")
+        if "feedback" in run:
+            raise HTTPException(409, "feedback for this run is already recorded")
+        run["feedback"] = body.helpful
+    metrics.feedback(run_id, body.helpful)
+    return {"recorded": True}
+
+
+@app.get("/api/stats")
+def stats() -> dict:
+    """Today's aggregated monitoring (counts, cost, latency, quality signals). No IPs, no incident text."""
+    return {**metrics.snapshot(), "budget": budget.status()}
 
 
 @app.get("/api/runs/{run_id}/trace")
