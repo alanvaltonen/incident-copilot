@@ -66,7 +66,7 @@ async function probeLive() {
 }
 
 const LIVE_TEXT = {
-  off: "Offline copy: recorded runs",
+  off: "Recorded runs",
   waking: "Live AI is waking up…",
   budget: "Live AI paused: today's budget is used",
   down: "Live AI unreachable: recorded runs",

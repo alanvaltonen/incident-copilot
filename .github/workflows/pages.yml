@@ -1,6 +1,5 @@
 # On every push to main: run the tests (no API key needed), then publish the page to GitHub Pages.
-# Live AI: set the repository variable API_BASE to the Render URL (Settings > Secrets and variables > Actions > Variables).
-# Without it the published page plays the recorded runs only.
+# Live AI: the page calls the Render API below; a repository variable API_BASE overrides it.
 name: tests and pages
 
 on:
@@ -30,7 +29,7 @@ jobs:
       - run: python -m pytest -q
       - run: python scripts/build_static.py --site ${API_BASE:+--api-base "$API_BASE"} --docs-url "$REPO_URL"
         env:
-          API_BASE: ${{ vars.API_BASE }}
+          API_BASE: ${{ vars.API_BASE || 'https://incident-copilot-5ygi.onrender.com' }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       - uses: actions/upload-pages-artifact@v3
         with:

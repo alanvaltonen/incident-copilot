@@ -5,7 +5,8 @@ player accounts, game sessions). An alert fires; the copilot triages it, then an
 read-only tools (logs, metrics, deploys, runbooks, past incidents) and returns severity, root cause with
 cited log lines, a timeline and runbook-based actions. Any remediation is only **proposed**; a person approves it.
 
-**Try it:** _live link added after deploy_ · works without the backend too (recorded runs) · offline ZIP in Releases.
+**Try it: https://alanvaltonen.github.io/incident-copilot/** · "Live AI" runs the real agent (API on Render, free tier:
+the first run after a quiet period waits ~1 min while it wakes); "Recorded" replays real runs instantly.
 All data is synthetic, generated with a known answer for every incident.
 
 ## Results (evals, 18 incidents × 3 runs)
