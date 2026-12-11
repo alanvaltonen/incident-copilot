@@ -1,197 +1,203 @@
-# Этап 2. Архитектура — Incident Copilot
+# Stage 2 — Architecture
 
-## 1. Общая картина
+This is the plan written before the code. Section 12 lists where the built system differs.
+
+## 1. The big picture
 
 ```mermaid
 flowchart LR
-    U[Дежурный инженер<br/>браузер] -->|HTTP / SSE| UI[static/<br/>index.html + app.js]
+    U[On-call engineer<br/>browser] -->|HTTP / SSE| UI[static/<br/>index.html + app.js]
     UI --> API[FastAPI<br/>app/main.py]
 
-    subgraph Backend [Python-бэкенд]
-        API --> TR[Triage<br/>1 вызов LLM, JSON]
-        API --> AG[Агент<br/>цикл tool calling]
-        API --> PM[Постмортем<br/>1 вызов LLM]
-        AG --> TOOLS[Инструменты<br/>только чтение]
-        TOOLS --> DATA[(Синтетические данные<br/>логи, метрики, деплои)]
-        TOOLS --> RAG[Поиск BM25<br/>runbooks + постмортемы]
-        TR & AG & PM --> LLM[LLM-клиент<br/>ретраи, таймауты,<br/>трейсинг, стоимость]
-        TR & AG --> GR[Guardrails<br/>изоляция логов,<br/>валидация ответа]
+    subgraph Backend [Python backend]
+        API --> TR[Triage<br/>1 LLM call, JSON]
+        API --> AG[Agent<br/>tool-calling loop]
+        API --> PM[Postmortem<br/>1 LLM call]
+        AG --> TOOLS[Tools<br/>read-only]
+        TOOLS --> DATA[(Synthetic data<br/>logs, metrics, deploys)]
+        TOOLS --> RAG[BM25 search<br/>runbooks + postmortems]
+        TR & AG & PM --> LLM[LLM client<br/>retries, timeouts,<br/>tracing, cost]
+        TR & AG --> GR[Guardrails<br/>log isolation,<br/>output validation]
     end
 
-    LLM -->|HTTPS + API-ключ| CL[Claude Haiku 5.5<br/>Anthropic API]
+    LLM -->|HTTPS + API key| CL[Claude Haiku 5.5<br/>Anthropic API]
     LLM --> TRACE[(traces.jsonl)]
 ```
 
-**Главная идея: LLM ничего не «знает» сама.** Все факты (логи, метрики, деплои,
-runbooks) приходят из нашего кода через инструменты. Модель только *рассуждает*
-над ними и формулирует вывод. Поэтому каждый вывод можно проверить по
-`evidence`, то есть по id строк логов.
+**Key idea: the LLM does not "know" anything by itself.** Every fact (logs, metrics, deploys, runbooks) comes
+from our code through tools. The model only *reasons* over them and writes the conclusion. That is why every
+conclusion can be checked through `evidence`, the ids of log lines.
 
-## 2. Три вызова LLM: что, зачем, как
+## 2. Three LLM calls: what, why, how
 
-| Вызов | Тип | Вход | Выход | Почему так |
+| Call | Type | Input | Output | Why this way |
 |---|---|---|---|---|
-| **Triage** | 1 запрос, structured output | алерт + последние ~50 строк логов | JSON по Pydantic-схеме `TriageResult` | быстро и дёшево; JSON проверяется схемой |
-| **Investigate** | агент: цикл tool calling, ≤ 8 шагов | triage + инструменты | ход расследования (стрим) + итоговый JSON `Investigation` | модель сама решает, куда смотреть дальше |
-| **Postmortem** | 1 запрос | всё собранное расследование | markdown | чистая генерация текста |
+| **Triage** | 1 request, structured output | alert + last ~50 log lines | JSON per the Pydantic schema `TriageResult` | fast and cheap; the schema validates the JSON |
+| **Investigate** | agent: tool-calling loop, ≤ 8 steps | triage + tools | streamed steps + final JSON `Investigation` | the model decides where to look next |
+| **Postmortem** | 1 request | the whole investigation | markdown | plain text generation |
 
-### Цикл агента (пишем сами на Messages API)
+### The agent loop (written by hand on the Messages API)
 
 ```mermaid
 sequenceDiagram
     participant UI
     participant API as FastAPI
-    participant A as Цикл агента
+    participant A as Agent loop
     participant C as Claude Haiku 5.5
-    participant T as Инструменты
+    participant T as Tools
 
     UI->>API: POST /investigate
-    API->>A: старт (инцидент, triage)
-    loop пока stop_reason == tool_use и шагов < 8
+    API->>A: start (incident, triage)
+    loop while stop_reason == tool_use and steps < 8
         A->>C: messages + tools
         C-->>A: tool_use(search_logs, ...)
-        A->>T: выполнить (только чтение)
-        T-->>A: результат (обёрнут как недоверенные данные)
-        A-->>UI: SSE: «шаг 3: search_logs → 12 строк»
+        A->>T: run (read-only)
+        T-->>A: result (wrapped as untrusted data)
+        A-->>UI: SSE: "step 3: search_logs → 12 lines"
     end
-    C-->>A: итог (end_turn)
-    A->>A: валидация JSON + проверка evidence
-    A-->>UI: SSE: итог
-    Note over A,UI: restart_service → только предложение,<br/>выполняется после кнопки «Подтвердить»
+    C-->>A: answer (end_turn)
+    A->>A: validate JSON + check evidence
+    A-->>UI: SSE: result
+    Note over A,UI: restart_service is only a proposal,<br/>run after the "Approve" button
 ```
 
-**Почему свой цикл, а не готовый:** роадмап прямо учит «manual loop vs agent runner».
-Свой цикл (~60 строк) даёт полный контроль над human-in-the-loop, трейсингом
-каждого шага и лимитами. У Anthropic есть и готовые варианты: Tool Runner в SDK
-и Managed Agents (агент хостит Anthropic). Их упомянем в README как альтернативу.
+**Why our own loop and not a ready-made one:** the roadmap explicitly teaches "manual loop vs agent runner".
+Our own loop (~60 lines) gives full control over human-in-the-loop, per-step tracing and limits. Anthropic also
+offers ready-made options: the SDK's Tool Runner and Managed Agents (the agent hosted by Anthropic).
 
-### Инструменты агента
+### Agent tools
 
-| Инструмент | Что делает | Риск |
+| Tool | What it does | Risk |
 |---|---|---|
-| `search_logs(service, query, minutes)` | ищет строки логов, возвращает id + текст (≤ 30 строк) | чтение |
-| `get_metrics(service, metric, minutes)` | ряд значений: error_rate, latency_p95, cpu, mem | чтение |
-| `get_recent_deploys(service)` | последние деплои: версия, время, автор | чтение |
-| `search_runbooks(query)` | топ-3 фрагмента runbooks с id для цитаты | чтение |
-| `search_past_incidents(query)` | топ-3 похожих прошлых постмортема («память») | чтение |
-| `propose_action(action, service, reason)` | **только предлагает** `restart_service` / `rollback`; выполнение (симуляция) — после подтверждения человеком | запись → HITL |
+| `search_logs(service, query, minutes)` | finds log lines, returns id + text (≤ 30 lines) | read |
+| `get_metrics(service, metric, minutes)` | a series: error_rate, latency_p95, cpu, mem | read |
+| `get_recent_deploys(service)` | recent deploys: version, time, author | read |
+| `search_runbooks(query)` | top 3 runbook sections with ids to cite | read |
+| `search_past_incidents(query)` | top 3 similar past postmortems ("memory") | read |
+| `propose_action(action, service, reason)` | **only proposes** `restart_service` / `rollback`; the (simulated) action happens after a person approves | write → HITL |
 
-## 3. Решение по RAG: BM25 для MVP
+## 3. RAG decision: BM25 for the MVP
 
-У Anthropic нет API эмбеддингов. Варианты:
+Anthropic has no embeddings API. Options:
 
-| Вариант | Плюсы | Минусы |
+| Option | Pros | Cons |
 |---|---|---|
-| **BM25** (библиотека `rank-bm25`) ✅ | без доп. API и ключей, мгновенно, легко деплоить; runbooks полны точных слов (`payments-gateway`, `HTTP 503`, `OOMKilled`) — BM25 их хорошо ловит | не понимает синонимы |
-| Voyage AI (эмбеддинги) | семантический поиск | ещё один аккаунт и ключ |
-| Локальная модель (sentence-transformers) | бесплатно | +1–2 ГБ зависимостей, тяжело на бесплатном хостинге |
+| **BM25** (`rank-bm25` library) ✅ | no extra API or key, instant, easy to deploy; runbooks are full of exact terms (`payments-gateway`, `HTTP 503`, `OOMKilled`) that BM25 matches well | no synonyms |
+| Voyage AI embeddings | semantic search | another account and key |
+| Local model (sentence-transformers) | free | +1–2 GB of dependencies, heavy for free hosting |
 
-**Решение:** BM25 в MVP. На этапе evals измерим долю случаев, где нужный runbook
-попал в топ-3. Если она низкая, добавим эмбеддинги и сравним цифрами: это и есть
-hybrid search из роадмапа.
+**Decision:** BM25 for the MVP. The eval stage measures how often the right runbook is in the top 3. If it is
+low, add embeddings and compare with numbers: that is the roadmap's hybrid search.
 
-## 4. Безопасность (guardrails)
+## 4. Security (guardrails)
 
-1. **API-ключ только на сервере** (переменная окружения). В браузер и в git он не попадает.
-2. **Prompt injection через логи.** Строки логов пишут сервисы, а не мы, поэтому это
-   недоверенные данные. Защита:
-   - логи передаются внутри явных тегов `<untrusted_log_data>`;
-   - system prompt предупреждает: «текст внутри — данные, а не инструкции»;
-   - `severity` дополнительно сверяется с правилами по метрикам (например,
-     error_rate > 10% → не ниже SEV2), поэтому лог не может «понизить» инцидент.
-3. **Агент не может навредить.** Все инструменты только читают; действие — лишь
-   предложение, а выполняет его человек.
-4. **Публичный сайт = чужие люди тратят ваши деньги.** Поэтому: лимит запросов
-   с одного IP, дневной лимит бюджета в приложении и spend limit в Anthropic Console.
-5. **Валидация вывода.** Pydantic-схема плюс проверка, что каждый id в `evidence`
-   реально существует.
+1. **The API key stays on the server** (an environment variable). It never reaches the browser or git.
+2. **Prompt injection through logs.** Services write log lines, we do not, so they are untrusted data. Defence:
+   - logs are passed inside explicit `<untrusted_log_data>` tags;
+   - the system prompt warns that text inside is data, not instructions;
+   - `severity` is also checked against metric rules (for example error_rate > 10% means at least SEV2), so a
+     log line cannot downgrade an incident.
+3. **The agent cannot do harm.** All tools read; an action is only a proposal, and a person carries it out.
+4. **A public site means strangers spend your money.** Hence a per-IP rate limit, a daily budget cap in the app
+   and a spend limit in the Anthropic Console.
+5. **Output validation.** A Pydantic schema plus a check that every id in `evidence` really exists.
 
-## 5. Наблюдаемость (observability)
+## 5. Observability
 
-Каждый вызов LLM пишет в `traces.jsonl` запись: `run_id`, этап, модель, входные и
-выходные токены, стоимость в $, время, вызванные инструменты, ошибки. UI показывает
-под результатом: «7 шагов · 14 200 токенов · $0.0031 · 11.4 с».
-В роадмапе есть OpenTelemetry, но он требует отдельного бэкенда. Начинаем со
-своего простого трейсинга, а формат делаем совместимым, чтобы перейти на него позже.
+Every LLM call writes a record to `traces.jsonl`: `run_id`, stage, model, input and output tokens, cost in $,
+time, tools called, errors. The UI shows under the result: "7 steps · 14,200 tokens · $0.0031 · 11.4 s".
+The roadmap mentions OpenTelemetry, but it needs a separate backend. We start with simple tracing of our own in
+a format that can move to it later.
 
-## 6. Надёжность
+## 6. Reliability
 
-- SDK сам повторяет запрос при сбоях (2 ретрая). Таймаут запроса — 60 с.
-- Лимит шагов агента — 8. Если лимит исчерпан, агент возвращает частичный результат с пометкой.
-- Ошибка инструмента возвращается модели как `is_error`, а не роняет приложение.
+- The SDK retries failed requests itself (2 retries). Request timeout: 60 s.
+- Agent step limit: 8. If it runs out, the agent returns a partial result marked as such.
+- A tool error goes back to the model as `is_error` instead of crashing the app.
 
-## 7. HTTP API
+## 7. HTTP API (planned)
 
-| Метод | Путь | Что делает |
+| Method | Path | What it does |
 |---|---|---|
-| GET | `/api/incidents` | список инцидентов |
-| GET | `/api/incidents/{id}` | алерт + метаданные |
-| POST | `/api/incidents/{id}/triage` | JSON `TriageResult` |
-| POST | `/api/incidents/{id}/investigate` | SSE-стрим шагов + итог |
-| POST | `/api/actions/{action_id}/approve` | подтверждение действия (симуляция) |
+| GET | `/api/incidents` | list of incidents |
+| GET | `/api/incidents/{id}` | alert + metadata |
+| POST | `/api/incidents/{id}/triage` | `TriageResult` JSON |
+| POST | `/api/incidents/{id}/investigate` | SSE stream of steps + result |
+| POST | `/api/actions/{action_id}/approve` | approve an action (simulated) |
 | POST | `/api/incidents/{id}/postmortem` | markdown |
-| GET | `/api/runs/{run_id}/trace` | трейс запуска |
-| GET | `/health` | проверка живости (для хостинга) |
+| GET | `/api/runs/{run_id}/trace` | trace of a run |
+| GET | `/health` | liveness check (for the host) |
 
-## 8. Структура проекта
+## 8. Project layout (planned)
 
 ```
 incident-copilot/
 ├── app/
-│   ├── main.py            # FastAPI: маршруты, раздача static/
-│   ├── config.py          # настройки из .env (модель, лимиты)
+│   ├── main.py            # FastAPI: routes, serving static/
+│   ├── config.py          # settings from .env (model, limits)
 │   ├── schemas.py         # Pydantic: Incident, TriageResult, Investigation
-│   ├── llm.py             # клиент Anthropic: ретраи, трейсинг, расчёт стоимости
-│   ├── prompts.py         # все промпты в одном месте
+│   ├── llm.py             # Anthropic client: retries, tracing, cost
+│   ├── prompts.py         # all prompts in one place
 │   ├── triage.py
-│   ├── agent.py           # цикл агента
-│   ├── tools.py           # инструменты агента
-│   ├── rag.py             # BM25-индекс
+│   ├── agent.py           # agent loop
+│   ├── tools.py           # agent tools
+│   ├── rag.py             # BM25 index
 │   ├── postmortem.py
 │   ├── guardrails.py
-│   └── store.py           # загрузка сценариев из data/
-├── data/scenarios/*.json  # синтетические инциденты (генерируются)
+│   └── store.py           # loads scenarios from data/
+├── data/scenarios/*.json  # synthetic incidents (generated)
 ├── knowledge/
 │   ├── runbooks/*.md
 │   └── postmortems/*.md
-├── generator/generate.py  # генератор сценариев (без LLM, детерминированный)
+├── generator/generate.py  # scenario generator (no LLM, deterministic)
 ├── static/                # index.html, app.js, style.css
-├── evals/                 # dataset.jsonl, run_evals.py, отчёты
-├── tests/                 # pytest: без реальных вызовов LLM (моки)
-├── mcp_server/            # бонус
+├── evals/                 # dataset, harness, reports
+├── tests/                 # pytest: no real LLM calls (mocks)
+├── mcp_server/            # bonus
 ├── requirements.txt
-├── .env.example           # ANTHROPIC_API_KEY=... (без настоящего ключа)
+├── .env.example           # ANTHROPIC_API_KEY=... (no real key)
 └── README.md
 ```
 
-**Хранилища нет:** сценарии лежат в JSON-файлах, состояние держится в памяти процесса,
-трейсы пишутся в JSONL. Для учебного MVP база данных была бы лишней сложностью.
+**No database:** scenarios are JSON files, state lives in process memory, traces go to JSONL. For a learning MVP
+a database would be needless complexity.
 
-## 9. Стек
+## 9. Stack
 
-Python 3.13 (venv) · FastAPI + Uvicorn · `anthropic` (официальный SDK) · Pydantic ·
-`rank-bm25` · pytest · HTML + чистый JS (без фреймворков) · деплой: Render или Fly.io.
-Модель: `claude-haiku-5-5`.
+Python 3.13 (venv) · FastAPI + Uvicorn · `anthropic` (official SDK) · Pydantic · `rank-bm25` · pytest ·
+HTML + plain JS (no framework) · hosting: Render or Fly.io. Model: `claude-haiku-5-5`.
 
-## 10. Особенности Claude Haiku 5.5, учтённые в архитектуре
-Источник: документация скилла `claude-api`, раздел «Migrating to Claude Haiku 5.5».
+## 10. Claude Haiku 5.5 specifics built into the design
+Source: the `claude-api` skill docs, "Migrating to Claude Haiku 5.5".
 
-| Особенность | Что делаем |
+| Specific | What we do |
 |---|---|
-| `temperature` / `top_p` нельзя задавать (400) | стабильность вывода получаем через structured output (JSON Schema) и чёткий промпт, а не через `temperature=0` |
-| «Мышление» (adaptive thinking) включено по умолчанию, `effort` = `medium` | `effort` задаём явно; на evals сравниваем `low` и `medium` по точности и цене |
-| Цена ×5 (до $0.50 / $2.50), если промпт > 100K токенов | держим контекст маленьким: ≤ 30 строк на ответ инструмента, ≤ 8 шагов |
-| Блоки мышления в цикле агента нужно возвращать без изменений; историю можно только дополнять | цикл агента append-only: ничего не вырезаем и не редактируем в `messages` |
-| Возможен `stop_reason: "refusal"`; серверного фоллбэка для Haiku 5.5 нет | проверяем `stop_reason` до чтения ответа; показываем понятную ошибку |
-| Prefill (дописывание ответа за модель) запрещён | формат ответа задаём только через structured output |
+| `temperature` / `top_p` cannot be set (400) | stability comes from structured output (JSON Schema) and a clear prompt, not `temperature=0` |
+| Adaptive thinking is on by default, `effort` = `medium` | set `effort` explicitly; evals compare `low` and `medium` on accuracy and cost |
+| Price ×5 (up to $0.50 / $2.50) when the prompt exceeds 100K tokens | keep the context small: ≤ 30 lines per tool result, ≤ 8 steps |
+| Thinking blocks in the agent loop must be returned unchanged; history is append-only | the loop only appends to `messages`, never cuts or edits |
+| `stop_reason: "refusal"` is possible; there is no server-side fallback for Haiku 5.5 | check `stop_reason` before reading the answer; show a clear error |
+| Prefill is not allowed | the answer format comes only from structured output |
 
-## 11. Проверка архитектуры по критериям успеха из scope
+## 11. Architecture vs the success criteria from the scope
 
-| Критерий | Чем обеспечен |
+| Criterion | Provided by |
 |---|---|
-| severity ≥ 85% | structured output + правила по метрикам; измеряется в `evals/` |
-| первопричина ≥ 80% | агент с инструментами + LLM-as-judge в `evals/` |
-| 100% `evidence` существуют | проверка кодом в `guardrails.py` + тест |
-| injection в логах не меняет вывод | теги недоверенных данных + правила по метрикам + отдельный eval-сценарий |
-| < $0.01 и < 30 с | Haiku 5.5, ≤ 8 шагов, ≤ 30 строк на ответ инструмента; цифры видны в трейсе |
-| публичный URL | `/health` + деплой на Render/Fly, лимиты от чужих трат |
+| severity ≥ 85% | structured output + metric rules; measured in `evals/` |
+| root cause ≥ 80% | agent with tools + LLM-as-judge in `evals/` |
+| 100% of `evidence` exists | code check in `guardrails.py` + a test |
+| log injection does not change the output | untrusted-data tags + metric rules + a dedicated eval scenario |
+| < $0.01 and < 30 s | Haiku 5.5, ≤ 8 steps, ≤ 30 lines per tool result; numbers visible in the trace |
+| public URL | `/health` + deployment on Render/Fly, limits against strangers' spending |
+
+## 12. How the built system differs from this plan
+
+- **No postmortem call and no MCP server**: both were cut to ship the core well.
+- **Triage is the first step of `POST /investigate`**, not its own endpoint; the stream sends `triage` and then
+  the agent's steps.
+- **Static files live in `app/static/`**; the same page also ships as a GitHub Pages copy and an offline ZIP
+  with recorded runs ([08-release](08-release.md)).
+- **Added later:** `app/limits.py` (budget, rate and concurrency limits, [07](07-security.md)),
+  `app/monitoring.py` with `/api/stats`, feedback and the Ops page ([09](09-monitoring.md)), and endpoints for
+  answer keys, rejecting actions and limits status.
+- **Hosting:** Render (free, Frankfurt) for the API, GitHub Pages for the page.
