@@ -56,3 +56,16 @@ snapshots. The page avoids the usual `file://` breakers (ES modules, absolute pa
 
 Tests: `tests/test_static.py` (page loads as a file, demo data matches the API and has no prompt or key,
 recordings are complete, site and ZIP contents, CORS only for the listed origin).
+
+## Deployed (2026-12-11)
+
+- Page: https://alanvaltonen.github.io/incident-copilot/ (GitHub Pages, built by `.github/workflows/pages.yml`
+  after the tests pass; assets carry a content hash so a new build reaches visitors at once).
+- API: https://incident-copilot-5ygi.onrender.com (Render free web service from `render.yaml`, Frankfurt).
+  Key and `CORS_ORIGINS` are set in the Render dashboard only. CORS answers only `https://alanvaltonen.github.io`.
+- Smoke tests from the public page: live run on inc-006 (SEV3 rate_limit, 8 tool calls, $0.0042, ~30 s click to
+  result), recorded replay, fallback to the recording when a live run broke, `/api/limits` budget line, no console errors.
+- Known: every push to `main` redeploys Render; a live run in flight at that moment breaks (the page then shows
+  the recording) and the spend counter restarts at $0 (ephemeral disk). The Anthropic Console spend limit covers that.
+  The first request after ~15 idle minutes waits while the free service wakes up (~1 min); the page shows
+  "Live AI is waking up…" and the Recorded mode meanwhile.
