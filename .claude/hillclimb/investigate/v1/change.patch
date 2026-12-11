@@ -1,0 +1,43 @@
+--- app/prompts.py
++++ app/prompts.py
+@@ -1,5 +1,21 @@
+ """All prompts in one place, so they are easy to read, diff and evaluate."""
+ 
++# Shared by triage and agent. Added in eval round v1: the baseline confused
++# "capacity" with "resource_exhaustion" on every disk-filling case.
++CAUSE_CATEGORIES = """\
++Cause categories (pick the one that matches the mechanism):
++- external_provider: a third-party provider (PSP, game provider) is down or slow.
++- bad_deploy: a recent release of our service introduced errors.
++- resource_exhaustion: a pool or limit is used up at runtime and requests fail
++  now (DB connection pool, thread pool).
++- certificate: an expired or invalid TLS certificate.
++- memory_leak: memory grows over time until processes are OOMKilled.
++- rate_limit: a provider returns 429 / throttles our calls.
++- capacity: storage or capacity slowly filling (disk, log volume, quotas) with
++  little or no user impact yet.
++- unknown: the data does not show the cause.
++"""
++
+ TRIAGE_SYSTEM = """\
+ You are Incident Copilot, an assistant for on-call engineers of NordPlay Platform,
+ an online gaming platform. Services: wallet-service (balances, bets), payments-gateway
+@@ -26,7 +42,8 @@
+ 3. `next_steps`: at most 4 concrete steps an engineer can take now. Prefer read-only
+    checks and reversible actions; never suggest deleting data.
+ 4. Be concise: the reader is woken up at night.
+-"""
++
++""" + CAUSE_CATEGORIES
+ 
+ AGENT_SYSTEM = """\
+ You are Incident Copilot, an investigation agent for on-call engineers of NordPlay
+@@ -48,6 +65,8 @@
+ SEV1 >= 25% failing money flows or core service down; SEV2 10-25% errors or one
+ important feature broken; SEV3 2-10% errors or latency > 3x baseline; SEV4 no user impact.
+ 
++""" + CAUSE_CATEGORIES + """
++
+ Grounding rules:
+ - `evidence`: only log ids you received from search_logs.
+ - `runbook_refs` / `similar_incidents`: only ids you received from the search tools.

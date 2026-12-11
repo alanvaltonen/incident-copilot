@@ -1,0 +1,306 @@
+{
+ "incident_id": "inc-007",
+ "recorded_at": "2026-12-11T12:36:42+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "cf4994ccd09e"
+   }
+  },
+  {
+   "t": 6.46,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV4",
+     "affected_service": "wallet-service",
+     "summary": "wallet-service disk usage is at 91% (threshold 85%) and rising about 2.2 points per minute, which would reach 100% in roughly 4 minutes at this rate. Error rate (about 0.3%) and p95 latency (about 105-137 ms) are at baseline, so there is no user impact yet, but a full disk on this service could cause failures quickly. No suspicious content found in the logs.",
+     "probable_cause_category": "capacity",
+     "probable_cause": "The /var/log volume on wallet-service is filling because logrotate was skipped due to an invalid config, and disk usage is growing linearly.",
+     "confidence": "high",
+     "evidence": [
+      "L0016",
+      "L0079"
+     ],
+     "next_steps": [
+      "Check the largest files on /var/log (for example with du sorted by size) to confirm which logs are growing and at what rate.",
+      "Validate the logrotate config with logrotate -d /etc/logrotate.d/app, fix the syntax error, and run a manual rotation once it passes.",
+      "If the disk is still climbing, compress or ship existing rotated logs off-host rather than deleting them, and confirm the log shipper is keeping up.",
+      "Watch disk_pct every few minutes until it falls or stabilises, and prepare to extend the volume if rotation cannot be restored quickly."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3422,
+     "output_tokens": 1143,
+     "cost_usd": 0.000914,
+     "latency_s": 6.44,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 6.47,
+   "event": {
+    "type": "start",
+    "run_id": "cf4994ccd09e",
+    "incident_id": "inc-007"
+   }
+  },
+  {
+   "t": 9.09,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "wallet-service",
+     "metric": "disk_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"wallet-service\", \"metric\": \"disk_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 39.69, \"peak\": 91.0, \"values\": [38.71, 38.79, 35.24, 41.61, 34.75, 37.06, 39.31, 41.55, 43.8, 46.05, 48.3, 50.54, 52.79, 55.04, 57.29, 59.53, 61.78, 64.03, 66.28, 68.52, 70.77, 73.02, 75."
+   }
+  },
+  {
+   "t": 9.09,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "wallet-service",
+     "query": "logrotate",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0016 02:03:35 wallet-service WARN logrotate skipped: invalid config /etc/logrotate.d/app\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 9.09,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "wallet-service",
+     "query": "disk",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 9.09,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "wallet-service"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v3.0.3\", \"deployed_at\": \"2026-12-05T18:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 11.69,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "get_metrics",
+    "input": {
+     "service": "wallet-service",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"wallet-service\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.28, \"peak\": 0.34, \"values\": [0.28, 0.27, 0.31, 0.26, 0.3, 0.29, 0.26, 0.3, 0.26, 0.29, 0.26, 0.26, 0.29, 0.33, 0.27, 0.28, 0.31, 0.34, 0.31, 0.29, 0.34, 0.26, 0.33, 0.28, 0.27, 0."
+   }
+  },
+  {
+   "t": 11.69,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "disk usage high logrotate /var/log volume"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-disk-capacity#symptoms\", \"title\": \"Disk usage high (rb-disk-capacity) \\u2014 Symptoms\", \"text\": \"- `DiskUsageHigh` alert, volume above 85%. Usually no user impact yet.\"}, {\"id\": \"rb-disk-capacity#mitigate\", \"title\": \"Disk usage high (rb-disk-capacity) \\u2014 Mitigate\", \"text\": \"1. Fix th"
+   }
+  },
+  {
+   "t": 11.69,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "wallet-service disk usage logrotate invalid config"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-06-wallet-deploy\", \"title\": \"Postmortem: wallet-service bad release, 2026-06-02 (SEV1)\", \"text\": \"**Impact:** 40% of bets failed for 18 minutes.\\n**Root cause:** release v2.9.0 introduced a NullPointerException in the bonus wallet resolution path.\\n**What went well:** alert fired wi"
+   }
+  },
+  {
+   "t": 20.61,
+   "event": {
+    "type": "final",
+    "run_id": "cf4994ccd09e",
+    "investigation": {
+     "severity": "SEV4",
+     "affected_service": "wallet-service",
+     "root_cause_category": "capacity",
+     "root_cause": "wallet-service disk usage rose from about 39% baseline to 91% (alert threshold 85%) with a steady linear climb of roughly 2.25 points per minute from about 02:08. The logs show the cause: logrotate was skipped because of an invalid config at /etc/logrotate.d/app, so logs are not being rotated or pruned. No user impact is visible: wallet error rate stayed at 0.26-0.34% against a 0.28% baseline, and the last deploy (v3.0.3, 2026-12-05 18:00 UTC by ci-bot) is five days before the window.",
+     "confidence": "high",
+     "evidence": [
+      "L0016"
+     ],
+     "runbook_refs": [
+      "rb-disk-capacity#symptoms",
+      "rb-disk-capacity#mitigate",
+      "rb-disk-capacity#diagnose"
+     ],
+     "similar_incidents": [
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Disk usage series starts at about 38.7% (baseline ~39.7%); error rate ~0.28%"
+      },
+      {
+       "time": "02:03:35",
+       "event": "WARN logrotate skipped: invalid config /etc/logrotate.d/app (log L0016)"
+      },
+      {
+       "time": "02:08:00",
+       "event": "Disk usage begins steady linear growth of about 2.25 points per minute"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DiskUsageHigh alert fires at 91% (threshold 85%)"
+      },
+      {
+       "time": "02:29:00",
+       "event": "Last sampled disk value is 91.0%; error rate remains about 0.3%, no user impact seen"
+      }
+     ],
+     "recommended_actions": [
+      "Fix the invalid logrotate config at /etc/logrotate.d/app, then run rotation manually [rb-disk-capacity#mitigate]",
+      "Identify which directory is growing and confirm it is the log volume [rb-disk-capacity#diagnose]",
+      "Archive or delete old rotated logs to free space [rb-disk-capacity#mitigate]",
+      "Watch the trend closely: at the current ~2.25 points/min the volume would pass the 95% paging threshold within minutes, so escalate immediately if it does [rb-disk-capacity#mitigate]",
+      "Open a SEV4 ticket for the logrotate config defect and add a config validation check to CI [rb-disk-capacity#mitigate]"
+     ],
+     "open_questions": [
+      "The alert reports 91% at 02:20, but the metric series shows 70.77% at 02:20 and 91% only at about 02:29. Timestamps need reconciling.",
+      "The exact error in /etc/logrotate.d/app is not in the logs, so the config defect is unconfirmed.",
+      "Which directory or file is consuming the space is not confirmed; the search for 'disk' returned no lines.",
+      "Whether the growth is actually log data or something else (for example, a data or temp volume) is not verified.",
+      "Whether the linear trend continues is unknown; at this rate the 95% paging threshold would be crossed within minutes of the last sample.",
+      "The initial triage said logs were growing linearly because logrotate was skipped. The logrotate warning supports this, but the volume's contents were not checked.",
+      "No runbook or postmortem was found for this exact config problem, so the similar-incident match is only partial (it concerns a bad deploy, not disk)."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV4",
+     "affected_service": "wallet-service",
+     "root_cause_category": "capacity",
+     "root_cause": "wallet-service disk usage rose from about 39% baseline to 91% (alert threshold 85%) with a steady linear climb of roughly 2.25 points per minute from about 02:08. The logs show the cause: logrotate was skipped because of an invalid config at /etc/logrotate.d/app, so logs are not being rotated or pruned. No user impact is visible: wallet error rate stayed at 0.26-0.34% against a 0.28% baseline, and the last deploy (v3.0.3, 2026-12-05 18:00 UTC by ci-bot) is five days before the window.",
+     "confidence": "high",
+     "evidence": [
+      "L0016"
+     ],
+     "runbook_refs": [
+      "rb-disk-capacity#symptoms",
+      "rb-disk-capacity#mitigate",
+      "rb-disk-capacity#diagnose"
+     ],
+     "similar_incidents": [
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Disk usage series starts at about 38.7% (baseline ~39.7%); error rate ~0.28%"
+      },
+      {
+       "time": "02:03:35",
+       "event": "WARN logrotate skipped: invalid config /etc/logrotate.d/app (log L0016)"
+      },
+      {
+       "time": "02:08:00",
+       "event": "Disk usage begins steady linear growth of about 2.25 points per minute"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DiskUsageHigh alert fires at 91% (threshold 85%)"
+      },
+      {
+       "time": "02:29:00",
+       "event": "Last sampled disk value is 91.0%; error rate remains about 0.3%, no user impact seen"
+      }
+     ],
+     "recommended_actions": [
+      "Fix the invalid logrotate config at /etc/logrotate.d/app, then run rotation manually [rb-disk-capacity#mitigate]",
+      "Identify which directory is growing and confirm it is the log volume [rb-disk-capacity#diagnose]",
+      "Archive or delete old rotated logs to free space [rb-disk-capacity#mitigate]",
+      "Watch the trend closely: at the current ~2.25 points/min the volume would pass the 95% paging threshold within minutes, so escalate immediately if it does [rb-disk-capacity#mitigate]",
+      "Open a SEV4 ticket for the logrotate config defect and add a config validation check to CI [rb-disk-capacity#mitigate]"
+     ],
+     "open_questions": [
+      "The alert reports 91% at 02:20, but the metric series shows 70.77% at 02:20 and 91% only at about 02:29. Timestamps need reconciling.",
+      "The exact error in /etc/logrotate.d/app is not in the logs, so the config defect is unconfirmed.",
+      "Which directory or file is consuming the space is not confirmed; the search for 'disk' returned no lines.",
+      "Whether the growth is actually log data or something else (for example, a data or temp volume) is not verified.",
+      "Whether the linear trend continues is unknown; at this rate the 95% paging threshold would be crossed within minutes of the last sample.",
+      "The initial triage said logs were growing linearly because logrotate was skipped. The logrotate warning supports this, but the volume's contents were not checked.",
+      "No runbook or postmortem was found for this exact config problem, so the similar-incident match is only partial (it concerns a bad deploy, not disk)."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 13860,
+     "output_tokens": 2491,
+     "cost_usd": 0.002631,
+     "latency_s": 14.11,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0016": {
+      "id": "L0016",
+      "ts": "2026-12-10T02:03:35Z",
+      "service": "wallet-service",
+      "level": "WARN",
+      "message": "logrotate skipped: invalid config /etc/logrotate.d/app"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3422,
+     "output_tokens": 1143,
+     "cost_usd": 0.000914,
+     "latency_s": 6.44,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

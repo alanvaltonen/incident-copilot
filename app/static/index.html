@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Copilot</title>
+  <meta name="description" content="AI on-call assistant demo: triage, agent investigation with tools, human-approved actions. Synthetic data.">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+  <svg class="sprite" width="0" height="0" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="15.5" cy="7.5" r="1.6" fill="currentColor"/><path d="M5 15h15" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg>
+      <span class="brand-name">Incident Copilot</span>
+      <span class="brand-for">for NordPlay Platform on-call</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill pill-demo" title="All incidents, logs and metrics are generated. NordPlay is fictional."><span class="pill-long">Synthetic demo data</span><span class="pill-short">Demo data</span></span>
+      <div class="mode" id="mode" role="group" aria-label="Where investigations come from" hidden>
+        <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">Live AI</button>
+        <button type="button" class="mode-btn" data-mode="replay" aria-pressed="false">Recorded</button>
+      </div>
+      <span class="live-status" id="live-status" aria-live="polite"></span>
+      <a class="meta-link" id="docs-link" href="#" target="_blank" rel="noopener" hidden>Docs &amp; code</a>
+      <span class="meta-model" id="model">claude-haiku-5-5</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="rail" aria-label="Open alerts">
+      <div class="rail-head">
+        <h2>Open alerts</h2>
+        <span class="rail-count" id="alert-count"></span>
+      </div>
+      <ol class="alert-list" id="alert-list" aria-busy="true">
+        <li class="alert-skeleton"></li><li class="alert-skeleton"></li><li class="alert-skeleton"></li>
+      </ol>
+    </nav>
+
+    <main class="work" id="work" tabindex="-1">
+      <section class="incident" id="incident" aria-live="polite">
+        <div class="empty-state">
+          <p>Pick an alert on the left to see what fired, then run an investigation.</p>
+        </div>
+      </section>
+
+      <section class="steps" id="steps" hidden aria-labelledby="steps-title">
+        <div class="section-head">
+          <h2 id="steps-title">Investigation log</h2>
+          <span class="section-note" id="steps-status"></span>
+        </div>
+        <table class="step-table">
+          <thead><tr><th scope="col">#</th><th scope="col">Step</th><th scope="col">Result</th></tr></thead>
+          <tbody id="step-rows"></tbody>
+        </table>
+      </section>
+
+      <section class="result" id="result" hidden></section>
+    </main>
+  </div>
+
+  <template id="tpl-alert">
+    <li><button type="button" class="alert-item">
+      <span class="stub" data-sev=""><span class="stub-label"></span></span>
+      <span class="alert-body">
+        <span class="alert-name"></span>
+        <span class="alert-service"></span>
+      </span>
+      <span class="alert-value"></span>
+    </button></li>
+  </template>
+
+  <!-- Classic scripts (not modules) so the page also works when opened as a local file. -->
+  <script src="static/config.js"></script>
+  <script src="static/demo-data.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>

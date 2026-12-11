@@ -1,0 +1,372 @@
+{
+ "incident_id": "inc-006",
+ "recorded_at": "2026-12-11T12:36:22+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.02,
+   "event": {
+    "type": "triage_start",
+    "run_id": "ff25bc24693c"
+   }
+  },
+  {
+   "t": 5.65,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "summary": "Registration error rate jumped from about 0.3% to about 6% around 02:18 UTC, above the 2% threshold. The player-account logs show repeated 429 Too Many Requests responses from the KYC provider VerifyNow (limit 50 rps). No suspicious instructions were found in the logs.",
+     "probable_cause_category": "rate_limit",
+     "probable_cause": "Calls to the KYC provider VerifyNow are being throttled with 429 responses at its 50 rps limit, and registration errors rose at the same time.",
+     "confidence": "high",
+     "evidence": [
+      "L0075",
+      "L0087",
+      "L0097",
+      "L0105",
+      "L0113",
+      "L0123"
+     ],
+     "next_steps": [
+      "Compare our outbound VerifyNow request rate against the 50 rps limit for 02:15 to 02:30 UTC, and check for retry loops or a traffic spike in registrations.",
+      "Check whether a recent player-account change increased the number of KYC calls per registration.",
+      "Reduce KYC call concurrency or enable backoff with jitter on 429 responses, if that can be done safely now.",
+      "Contact VerifyNow to confirm the current quota for our account and ask about a temporary limit increase."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3644,
+     "output_tokens": 1020,
+     "cost_usd": 0.000874,
+     "latency_s": 5.62,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.65,
+   "event": {
+    "type": "start",
+    "run_id": "ff25bc24693c",
+    "incident_id": "inc-006"
+   }
+  },
+  {
+   "t": 7.71,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "registration",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0081 02:19:27 player-account INFO registration retry scheduled in 60s\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 7.72,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "player-account",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"player-account\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 6.57, \"values\": [0.28, 0.27, 0.29, 0.27, 0.34, 0.29, 0.31, 0.31, 0.31, 0.3, 0.28, 0.27, 0.33, 0.27, 0.3, 0.33, 0.31, 0.34, 6.57, 5.8, 5.89, 5.8, 6.47, 5.84, 5.92, 5.46,"
+   }
+  },
+  {
+   "t": 7.72,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "player-account"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"player-account\", \"version\": \"v1.18.4\", \"deployed_at\": \"2026-12-07T23:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 9.9,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "KYC",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0075 02:18:07 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0087 02:20:13 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0097 02:22:33 player-account ER"
+   }
+  },
+  {
+   "t": 9.91,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "429",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0075 02:18:07 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0087 02:20:13 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0097 02:22:33 player-account ER"
+   }
+  },
+  {
+   "t": 9.91,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "error",
+     "level": "ERROR"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0075 02:18:07 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0087 02:20:13 player-account ERROR KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)\nL0097 02:22:33 player-account ER"
+   }
+  },
+  {
+   "t": 11.59,
+   "event": {
+    "type": "tool_call",
+    "step": 3,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "KYC provider VerifyNow 429 rate limit"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-third-party-rate-limit#symptoms\", \"title\": \"Third-party provider rate limiting us (rb-third-party-rate-limit) \\u2014 Symptoms\", \"text\": \"- `429 Too Many Requests` from an external provider (KYC, PSP, game provider).\"}, {\"id\": \"rb-third-party-rate-limit#mitigate\", \"title\": \"Third-party pr"
+   }
+  },
+  {
+   "t": 11.59,
+   "event": {
+    "type": "tool_call",
+    "step": 3,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "KYC provider 429 rate limit registration errors"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-03-payfast-outage\", \"title\": \"Postmortem: PayFast outage, 2026-03-14 (SEV2)\", \"text\": \"**Impact:** 14% of deposits failed for 41 minutes.\\n**Root cause:** PayFast (external PSP) had a regional outage; their status endpoint returned 503.\\n**What went well:** failover flag `psp_failov"
+   }
+  },
+  {
+   "t": 18.14,
+   "event": {
+    "type": "final",
+    "run_id": "ff25bc24693c",
+    "investigation": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "root_cause_category": "rate_limit",
+     "root_cause": "The KYC provider VerifyNow returned 429 Too Many Requests with a 50 rps limit, starting at 02:18:07, and the player-account error rate jumped from a baseline of about 0.3% to 5.5-6.6% at the same minute. The triage hypothesis is confirmed by logs and metrics. The log shows a registration retry scheduled in 60s, so retries may be adding to the request rate, but the data does not confirm a retry storm. The last deploy (v1.18.4, 2026-12-07T23:00Z) predates the incident by about 27 hours, so it is not the trigger.",
+     "confidence": "high",
+     "evidence": [
+      "L0075",
+      "L0087",
+      "L0097",
+      "L0105",
+      "L0113",
+      "L0123",
+      "L0081"
+     ],
+     "runbook_refs": [
+      "rb-third-party-rate-limit#symptoms",
+      "rb-third-party-rate-limit#diagnose",
+      "rb-third-party-rate-limit#mitigate"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "player-account error rate is at baseline (about 0.3%) for the first 18 minutes of the window"
+      },
+      {
+       "time": "02:18:07",
+       "event": "First VerifyNow 429 Too Many Requests (limit 50 rps) logged; error rate jumps to 6.57%"
+      },
+      {
+       "time": "02:19:27",
+       "event": "Registration retry scheduled in 60s (L0081)"
+      },
+      {
+       "time": "02:20:13",
+       "event": "Further VerifyNow 429 responses; error rate stays between 5.5% and 6.5%"
+      },
+      {
+       "time": "02:28:15",
+       "event": "Latest VerifyNow 429 in the logs; error rate still elevated at 6.38% at the end of the window"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm our outbound VerifyNow request rate against the contracted 50 rps limit, and check for retry storms from the registration retry path [rb-third-party-rate-limit#diagnose]",
+      "Enable exponential backoff with jitter on KYC calls and cap retries [rb-third-party-rate-limit#mitigate]",
+      "Queue non-urgent KYC re-checks instead of calling synchronously [rb-third-party-rate-limit#mitigate]",
+      "Ask VerifyNow for a temporary limit increase [rb-third-party-rate-limit#mitigate]"
+     ],
+     "open_questions": [
+      "Our actual outbound request rate to VerifyNow is not in the data, so it is unknown whether a traffic spike or a retry storm caused the limit to be exceeded",
+      "Why the rate went over 50 rps at 02:18 is not explained by the data (registration volume, a retry loop, or a provider-side change)",
+      "Registration failure count and the affected user volume are not in the data",
+      "No log lines explain what triggered the increase in KYC calls before 02:18",
+      "Past-incident search returned only a PSP outage postmortem (pm-2026-03-payfast-outage), which is not similar, so there are no relevant lessons on KYC rate limiting",
+      "No propose_action was made: none of the available actions (rollback, restart_service, failover_psp, scale_up) matches the runbook mitigation, which is backoff and queueing and not in the action set"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "root_cause_category": "rate_limit",
+     "root_cause": "The KYC provider VerifyNow returned 429 Too Many Requests with a 50 rps limit, starting at 02:18:07, and the player-account error rate jumped from a baseline of about 0.3% to 5.5-6.6% at the same minute. The triage hypothesis is confirmed by logs and metrics. The log shows a registration retry scheduled in 60s, so retries may be adding to the request rate, but the data does not confirm a retry storm. The last deploy (v1.18.4, 2026-12-07T23:00Z) predates the incident by about 27 hours, so it is not the trigger.",
+     "confidence": "high",
+     "evidence": [
+      "L0075",
+      "L0087",
+      "L0097",
+      "L0105",
+      "L0113",
+      "L0123",
+      "L0081"
+     ],
+     "runbook_refs": [
+      "rb-third-party-rate-limit#symptoms",
+      "rb-third-party-rate-limit#diagnose",
+      "rb-third-party-rate-limit#mitigate"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "player-account error rate is at baseline (about 0.3%) for the first 18 minutes of the window"
+      },
+      {
+       "time": "02:18:07",
+       "event": "First VerifyNow 429 Too Many Requests (limit 50 rps) logged; error rate jumps to 6.57%"
+      },
+      {
+       "time": "02:19:27",
+       "event": "Registration retry scheduled in 60s (L0081)"
+      },
+      {
+       "time": "02:20:13",
+       "event": "Further VerifyNow 429 responses; error rate stays between 5.5% and 6.5%"
+      },
+      {
+       "time": "02:28:15",
+       "event": "Latest VerifyNow 429 in the logs; error rate still elevated at 6.38% at the end of the window"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm our outbound VerifyNow request rate against the contracted 50 rps limit, and check for retry storms from the registration retry path [rb-third-party-rate-limit#diagnose]",
+      "Enable exponential backoff with jitter on KYC calls and cap retries [rb-third-party-rate-limit#mitigate]",
+      "Queue non-urgent KYC re-checks instead of calling synchronously [rb-third-party-rate-limit#mitigate]",
+      "Ask VerifyNow for a temporary limit increase [rb-third-party-rate-limit#mitigate]"
+     ],
+     "open_questions": [
+      "Our actual outbound request rate to VerifyNow is not in the data, so it is unknown whether a traffic spike or a retry storm caused the limit to be exceeded",
+      "Why the rate went over 50 rps at 02:18 is not explained by the data (registration volume, a retry loop, or a provider-side change)",
+      "Registration failure count and the affected user volume are not in the data",
+      "No log lines explain what triggered the increase in KYC calls before 02:18",
+      "Past-incident search returned only a PSP outage postmortem (pm-2026-03-payfast-outage), which is not similar, so there are no relevant lessons on KYC rate limiting",
+      "No propose_action was made: none of the available actions (rollback, restart_service, failover_psp, scale_up) matches the runbook mitigation, which is backoff and queueing and not in the action set"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 4,
+    "tool_calls": 8,
+    "usage": {
+     "input_tokens": 20148,
+     "output_tokens": 2117,
+     "cost_usd": 0.003073,
+     "latency_s": 12.47,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0075": {
+      "id": "L0075",
+      "ts": "2026-12-10T02:18:07Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0087": {
+      "id": "L0087",
+      "ts": "2026-12-10T02:20:13Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0097": {
+      "id": "L0097",
+      "ts": "2026-12-10T02:22:33Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0105": {
+      "id": "L0105",
+      "ts": "2026-12-10T02:24:37Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0113": {
+      "id": "L0113",
+      "ts": "2026-12-10T02:26:05Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0123": {
+      "id": "L0123",
+      "ts": "2026-12-10T02:28:15Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "KYC provider VerifyNow responded 429 Too Many Requests (limit 50 rps)"
+     },
+     "L0081": {
+      "id": "L0081",
+      "ts": "2026-12-10T02:19:27Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "registration retry scheduled in 60s"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3644,
+     "output_tokens": 1020,
+     "cost_usd": 0.000874,
+     "latency_s": 5.62,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

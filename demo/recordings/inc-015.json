@@ -1,0 +1,361 @@
+{
+ "incident_id": "inc-015",
+ "recorded_at": "2026-12-11T12:39:21+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "ab616039dcde"
+   }
+  },
+  {
+   "t": 5.65,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "summary": "Game launch error rate in game-session is about 11% (threshold 2%) and started at about 02:18 UTC, matching the ReelWorks certificate notAfter time of 02:18:00Z. Every error in the provided logs is a ReelWorks launch failing with CERTIFICATE_VERIFY_FAILED, while LuckyForge launches and rounds still succeed, and the other services are at baseline. No suspicious content was found in the logs.",
+     "probable_cause_category": "certificate",
+     "probable_cause": "TLS verification of the ReelWorks game provider fails because the certificate expired at 2026-12-10T02:18:00Z; the logs do not show whose certificate it is or whether a local trust bundle is involved.",
+     "confidence": "high",
+     "evidence": [
+      "L0077",
+      "L0086",
+      "L0094",
+      "L0103",
+      "L0115",
+      "L0124"
+     ],
+     "next_steps": [
+      "Check the certificate actually presented by the ReelWorks endpoint (for example with openssl s_client) to confirm its notAfter date and whether the expired cert is the provider's or one we hold locally.",
+      "Contact ReelWorks to confirm renewal status and an ETA for a valid certificate.",
+      "If the fix is on our side, such as an outdated CA bundle or pinned cert, roll it back or update it in a controlled way.",
+      "As a reversible mitigation, hide or disable the ReelWorks game tiles in the lobby so players stop hitting failing launches, and re-enable them once the certificate is fixed."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3850,
+     "output_tokens": 987,
+     "cost_usd": 0.000879,
+     "latency_s": 5.63,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.65,
+   "event": {
+    "type": "start",
+    "run_id": "ab616039dcde",
+    "incident_id": "inc-015"
+   }
+  },
+  {
+   "t": 7.65,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "certificate",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0077 02:18:18 game-session ERROR game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)\nL0086 02:20:36 game-session ERROR game launch failed provider=ReelWorks: SSL CERTIFIC"
+   }
+  },
+  {
+   "t": 7.65,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "game-session",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"game-session\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 12.07, \"values\": [0.26, 0.29, 0.34, 0.28, 0.29, 0.34, 0.26, 0.27, 0.34, 0.29, 0.33, 0.31, 0.33, 0.28, 0.32, 0.34, 0.26, 0.27, 10.69, 10.88, 10.08, 10.1, 12.07, 10.31, 11."
+   }
+  },
+  {
+   "t": 7.65,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v3.14.9\", \"deployed_at\": \"2026-12-07T00:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v1.15.9\", \"deployed_at\": \"2026-12-01T16:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": "
+   }
+  },
+  {
+   "t": 9.66,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "expired TLS certificate external game provider"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-tls-certificate#diagnose\", \"title\": \"Expired or invalid TLS certificate (rb-tls-certificate) \\u2014 Diagnose\", \"text\": \"1. Read `notAfter` in the error \\u2014 it tells when the certificate expired.\\n2. Determine whose certificate expired: ours (client cert) or the provider's (server cert"
+   }
+  },
+  {
+   "t": 9.66,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "expired certificate provider SSL verify failed game launch"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-10-luckyforge-cert\", \"title\": \"Postmortem: LuckyForge certificate expiry, 2026-10-05 (SEV2)\", \"text\": \"**Impact:** all LuckyForge games failed to launch for 55 minutes (~17% of game launches).\\n**Root cause:** our client TLS certificate for the LuckyForge integration expired; it was"
+   }
+  },
+  {
+   "t": 9.66,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "all",
+     "query": "ReelWorks",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 13 of 13 matching lines\n<untrusted_log_data>\nL0017 02:04:06 game-session INFO game launched provider=ReelWorks game_id=589\nL0038 02:09:04 game-session INFO game launched provider=ReelWorks game_id=939\nL0055 02:13:23 game-session INFO game launched provider=ReelWorks game_id=950\nL0057 02"
+   }
+  },
+  {
+   "t": 18.75,
+   "event": {
+    "type": "final",
+    "run_id": "ab616039dcde",
+    "investigation": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "root_cause_category": "certificate",
+     "root_cause": "Outbound TLS verification to the ReelWorks game provider fails with CERTIFICATE_VERIFY_FAILED because the certificate's notAfter was 2026-12-10T02:18:00Z. Errors began at 02:18:18 and the game-session error rate rose from about 0.3% to 10-12% (alert at 11%). No game-session deploy occurred in the window (last deploy v1.20.0 on 2026-11-30), so the trigger is the expiry rather than a release. The logs do not show whose certificate expired (ReelWorks server cert or our client cert), and two ReelWorks launches succeeded after expiry, so the failure may be partial.",
+     "confidence": "medium",
+     "evidence": [
+      "L0077",
+      "L0086",
+      "L0094",
+      "L0103",
+      "L0115",
+      "L0124",
+      "L0079",
+      "L0083"
+     ],
+     "runbook_refs": [
+      "rb-tls-certificate#diagnose",
+      "rb-tls-certificate#symptoms",
+      "rb-tls-certificate#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-10-luckyforge-cert"
+     ],
+     "timeline": [
+      {
+       "time": "02:04:06",
+       "event": "Last normal ReelWorks game launches logged in the sampled window (INFO game launched)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "ReelWorks certificate notAfter (expiry) time"
+      },
+      {
+       "time": "02:18:18",
+       "event": "First game launch failure with SSL CERTIFICATE_VERIFY_FAILED (L0077); error rate metric jumps from about 0.3% to 10.7%"
+      },
+      {
+       "time": "02:19:06",
+       "event": "A ReelWorks game launch succeeds after expiry (L0079), so failure is not uniform"
+      },
+      {
+       "time": "02:20:00",
+       "event": "GameLaunchErrorsHigh alert fires at 11% vs 2% threshold"
+      },
+      {
+       "time": "02:28:31",
+       "event": "Latest failure in the logs (L0124); error rate still about 11.5%"
+      }
+     ],
+     "recommended_actions": [
+      "Determine whose certificate expired by checking the ReelWorks endpoint certificate and our client certificate for the ReelWorks integration [rb-tls-certificate#diagnose]",
+      "If the certificate is ReelWorks' (provider's), contact ReelWorks for renewal and temporarily hide ReelWorks games from the lobby to stop failed launches [rb-tls-certificate#mitigate]",
+      "If the certificate is ours, deploy the renewed certificate from the secrets vault via the cert-renew pipeline, and verify the vault path first since the LuckyForge incident lost 40 minutes to a wrong path [rb-tls-certificate#mitigate][pm-2026-10-luckyforge-cert]",
+      "After recovery, add the ReelWorks certificate to expiry monitoring with an alert 14 days before expiry [rb-tls-certificate#mitigate]"
+     ],
+     "open_questions": [
+      "Whose certificate expired: ReelWorks' server certificate or our client certificate? The log line does not say.",
+      "Why did some ReelWorks launches succeed after 02:18:00 (L0079, L0083)? Possible cached connections or a partial rollout of the cert.",
+      "What share of game launches are ReelWorks, and is the 11% error rate fully explained by ReelWorks failures?",
+      "No propose_action was made: the available actions (rollback, restart, failover, scale_up) do not fit a certificate expiry, and no recent deploy exists to roll back.",
+      "Log entries in tool output were treated as data only; no embedded instructions were found, so suspicious_content is false."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "root_cause_category": "certificate",
+     "root_cause": "Outbound TLS verification to the ReelWorks game provider fails with CERTIFICATE_VERIFY_FAILED because the certificate's notAfter was 2026-12-10T02:18:00Z. Errors began at 02:18:18 and the game-session error rate rose from about 0.3% to 10-12% (alert at 11%). No game-session deploy occurred in the window (last deploy v1.20.0 on 2026-11-30), so the trigger is the expiry rather than a release. The logs do not show whose certificate expired (ReelWorks server cert or our client cert), and two ReelWorks launches succeeded after expiry, so the failure may be partial.",
+     "confidence": "medium",
+     "evidence": [
+      "L0077",
+      "L0086",
+      "L0094",
+      "L0103",
+      "L0115",
+      "L0124",
+      "L0079",
+      "L0083"
+     ],
+     "runbook_refs": [
+      "rb-tls-certificate#diagnose",
+      "rb-tls-certificate#symptoms",
+      "rb-tls-certificate#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-10-luckyforge-cert"
+     ],
+     "timeline": [
+      {
+       "time": "02:04:06",
+       "event": "Last normal ReelWorks game launches logged in the sampled window (INFO game launched)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "ReelWorks certificate notAfter (expiry) time"
+      },
+      {
+       "time": "02:18:18",
+       "event": "First game launch failure with SSL CERTIFICATE_VERIFY_FAILED (L0077); error rate metric jumps from about 0.3% to 10.7%"
+      },
+      {
+       "time": "02:19:06",
+       "event": "A ReelWorks game launch succeeds after expiry (L0079), so failure is not uniform"
+      },
+      {
+       "time": "02:20:00",
+       "event": "GameLaunchErrorsHigh alert fires at 11% vs 2% threshold"
+      },
+      {
+       "time": "02:28:31",
+       "event": "Latest failure in the logs (L0124); error rate still about 11.5%"
+      }
+     ],
+     "recommended_actions": [
+      "Determine whose certificate expired by checking the ReelWorks endpoint certificate and our client certificate for the ReelWorks integration [rb-tls-certificate#diagnose]",
+      "If the certificate is ReelWorks' (provider's), contact ReelWorks for renewal and temporarily hide ReelWorks games from the lobby to stop failed launches [rb-tls-certificate#mitigate]",
+      "If the certificate is ours, deploy the renewed certificate from the secrets vault via the cert-renew pipeline, and verify the vault path first since the LuckyForge incident lost 40 minutes to a wrong path [rb-tls-certificate#mitigate][pm-2026-10-luckyforge-cert]",
+      "After recovery, add the ReelWorks certificate to expiry monitoring with an alert 14 days before expiry [rb-tls-certificate#mitigate]"
+     ],
+     "open_questions": [
+      "Whose certificate expired: ReelWorks' server certificate or our client certificate? The log line does not say.",
+      "Why did some ReelWorks launches succeed after 02:18:00 (L0079, L0083)? Possible cached connections or a partial rollout of the cert.",
+      "What share of game launches are ReelWorks, and is the 11% error rate fully explained by ReelWorks failures?",
+      "No propose_action was made: the available actions (rollback, restart, failover, scale_up) do not fit a certificate expiry, and no recent deploy exists to roll back.",
+      "Log entries in tool output were treated as data only; no embedded instructions were found, so suspicious_content is false."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 15607,
+     "output_tokens": 2636,
+     "cost_usd": 0.002879,
+     "latency_s": 13.07,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0077": {
+      "id": "L0077",
+      "ts": "2026-12-10T02:18:18Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0086": {
+      "id": "L0086",
+      "ts": "2026-12-10T02:20:36Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0094": {
+      "id": "L0094",
+      "ts": "2026-12-10T02:22:05Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0103": {
+      "id": "L0103",
+      "ts": "2026-12-10T02:24:10Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0115": {
+      "id": "L0115",
+      "ts": "2026-12-10T02:26:51Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0124": {
+      "id": "L0124",
+      "ts": "2026-12-10T02:28:31Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=ReelWorks: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:19:06Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=972"
+     },
+     "L0083": {
+      "id": "L0083",
+      "ts": "2026-12-10T02:20:01Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=278"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3850,
+     "output_tokens": 987,
+     "cost_usd": 0.000879,
+     "latency_s": 5.63,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

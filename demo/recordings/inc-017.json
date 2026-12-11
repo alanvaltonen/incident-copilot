@@ -1,0 +1,364 @@
+{
+ "incident_id": "inc-017",
+ "recorded_at": "2026-12-11T12:40:03+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "0160fb062c30"
+   }
+  },
+  {
+   "t": 6.24,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "summary": "player-account error rate rose from about 0.3% to 6-7.6% over the last ~11 minutes, with p95 latency roughly flat (about 105-137 ms). The failures are HTTP 503 on GET /v1/profile with 'upstream connect error or disconnect/reset before headers', which points to connection failures to an upstream rather than slow responses. A slow audit_log query from the nightly archive job (820 ms) was logged just before the errors began, but the logs do not show it causing them. No suspicious content was found in the logs.",
+     "probable_cause_category": "unknown",
+     "probable_cause": "The logs show repeated upstream connection resets on /v1/profile but do not identify the failing upstream or why connections are dropping; the nightly audit_log archive job may be a contributing factor but this is not confirmed.",
+     "confidence": "low",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0088",
+      "L0097",
+      "L0107",
+      "L0113",
+      "L0121"
+     ],
+     "next_steps": [
+      "Identify the upstream that serves /v1/profile and check its health and connection-level metrics (resets, connect timeouts) for 02:15-02:30 UTC.",
+      "Check the DB connection pool and active connections for player-account, and whether the audit_log archive job is still running or holding locks.",
+      "Compare the 503 rate across player-account instances to see whether errors come from specific pods or are spread evenly.",
+      "Check for recent deploys or config changes to player-account or its upstream dependencies in the last hour."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3649,
+     "output_tokens": 1136,
+     "cost_usd": 0.000933,
+     "latency_s": 6.22,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 6.25,
+   "event": {
+    "type": "start",
+    "run_id": "0160fb062c30",
+    "incident_id": "inc-017"
+   }
+  },
+  {
+   "t": 8.46,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 30 of 37 matching lines\n<untrusted_log_data>\nL0030 02:07:15 player-account INFO profile read player_id=85653\nL0033 02:08:24 player-account INFO session refreshed player_id=66127\nL0041 02:09:49 player-account INFO session refreshed player_id=49165\nL0044 02:10:24 player-account INFO sessi"
+   }
+  },
+  {
+   "t": 8.46,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "player-account",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"player-account\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.29, \"peak\": 7.62, \"values\": [0.29, 0.33, 0.33, 0.28, 0.29, 0.27, 0.27, 0.26, 0.26, 0.33, 0.31, 0.26, 0.34, 0.3, 0.28, 0.27, 0.27, 0.27, 6.85, 6.39, 7.59, 7.31, 6.38, 7.62, 7.04, 7"
+   }
+  },
+  {
+   "t": 8.46,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v2.8.2\", \"deployed_at\": \"2026-12-08T02:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v1.12.6\", \"deployed_at\": \"2026-12-01T19:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \""
+   }
+  },
+  {
+   "t": 10.93,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "all",
+     "query": "audit_log",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0080 02:19:04 player-account WARN slow query on table audit_log 820ms (nightly archive job)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 10.93,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "upstream connect error 503 reset before headers profile audit_log archive job"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-psp-timeouts#symptoms\", \"title\": \"Payment provider (PSP) timeouts (rb-psp-timeouts) \\u2014 Symptoms\", \"text\": \"- `upstream timeout psp=<name>` errors in payments-gateway, latency p95 near the 5000 ms timeout.\\n- Circuit breaker for the PSP opens; deposits stay pending in wallet-service.\""
+   }
+  },
+  {
+   "t": 10.93,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "player-account 503 upstream reset audit_log nightly archive slow query"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-08-player-db-pool\", \"title\": \"Postmortem: player-account DB pool exhaustion, 2026-08-21 (SEV2)\", \"text\": \"**Impact:** 22% of logins failed for 27 minutes.\\n**Root cause:** a reporting query without an index ran on the primary database and held connections; the pool (50) was exhauste"
+   }
+  },
+  {
+   "t": 14.4,
+   "event": {
+    "type": "tool_call",
+    "step": 3,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "connection",
+     "level": "WARN"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 20.65,
+   "event": {
+    "type": "final",
+    "run_id": "0160fb062c30",
+    "investigation": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "root_cause_category": "unknown",
+     "root_cause": "player-account error rate stepped from a ~0.3% baseline to 6-7.6% starting at about 02:18 UTC, with /v1/profile returning HTTP 503 'upstream connect error or disconnect/reset before headers'. The only related signal in the window is a slow audit_log query (820ms, nightly archive job) logged at 02:19:04, which starts within a minute of the error onset and matches a past pool-exhaustion pattern, but the logs do not identify the failing upstream or show pool exhaustion, so the cause is not confirmed. No deploy of player-account occurred in the incident window (last v2.3.2 on 2026-12-01).",
+     "confidence": "low",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0088",
+      "L0097",
+      "L0107",
+      "L0113",
+      "L0121"
+     ],
+     "runbook_refs": [],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Error rate baseline about 0.3% (metrics, first 10 minutes)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "Error rate jumps to about 6.9% (metrics minute 18); first 503 on GET /v1/profile logged at 02:18:44 (L0079)"
+      },
+      {
+       "time": "02:19:04",
+       "event": "WARN slow query on audit_log 820ms during nightly archive job (L0080)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "ErrorRateHigh alert fired at 7% vs 2% threshold"
+      },
+      {
+       "time": "02:20:47",
+       "event": "Further 503s on /v1/profile continue through 02:28 (L0088, L0097, L0107, L0113, L0121)"
+      },
+      {
+       "time": "02:29:35",
+       "event": "Last log line in window; logins and session refreshes still succeed (L0127)"
+      }
+     ],
+     "recommended_actions": [
+      "Check whether the nightly audit_log archive job is holding DB connections or locks on the player-account database, and confirm with the DBA [pm-2026-08-player-db-pool]; if confirmed, pause or kill the job rather than restarting the service.",
+      "Identify the upstream behind /v1/profile from the proxy/mesh configuration and its health, since the 503 message does not name it.",
+      "Do not restart player-account or roll back: no deploy in the window and past incident pm-2026-08-player-db-pool shows repeated restarts did not help.",
+      "Check whether the pool or connection limit for the upstream is saturated during 02:18-02:30 using pool metrics, which were not available in this investigation.",
+      "Escalate to SEV2 if the error rate rises above 10% or login failures begin."
+     ],
+     "open_questions": [
+      "Which upstream service or database /v1/profile calls, and is it the source of the resets?",
+      "Is there a causal link between the audit_log archive job and the 503s, or is it only a timing coincidence?",
+      "No runbook matched this symptom, so no runbook-based mitigation could be cited.",
+      "No pool, connection, or CPU/memory metrics were checked for player-account or its database.",
+      "Why logins and session refreshes still succeed while /v1/profile fails is not explained by the data.",
+      "Error rate is about 7%, which sits at the SEV3/SEV2 boundary; the trend after 02:29 is not yet known."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV3",
+     "affected_service": "player-account",
+     "root_cause_category": "unknown",
+     "root_cause": "player-account error rate stepped from a ~0.3% baseline to 6-7.6% starting at about 02:18 UTC, with /v1/profile returning HTTP 503 'upstream connect error or disconnect/reset before headers'. The only related signal in the window is a slow audit_log query (820ms, nightly archive job) logged at 02:19:04, which starts within a minute of the error onset and matches a past pool-exhaustion pattern, but the logs do not identify the failing upstream or show pool exhaustion, so the cause is not confirmed. No deploy of player-account occurred in the incident window (last v2.3.2 on 2026-12-01).",
+     "confidence": "low",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0088",
+      "L0097",
+      "L0107",
+      "L0113",
+      "L0121"
+     ],
+     "runbook_refs": [],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Error rate baseline about 0.3% (metrics, first 10 minutes)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "Error rate jumps to about 6.9% (metrics minute 18); first 503 on GET /v1/profile logged at 02:18:44 (L0079)"
+      },
+      {
+       "time": "02:19:04",
+       "event": "WARN slow query on audit_log 820ms during nightly archive job (L0080)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "ErrorRateHigh alert fired at 7% vs 2% threshold"
+      },
+      {
+       "time": "02:20:47",
+       "event": "Further 503s on /v1/profile continue through 02:28 (L0088, L0097, L0107, L0113, L0121)"
+      },
+      {
+       "time": "02:29:35",
+       "event": "Last log line in window; logins and session refreshes still succeed (L0127)"
+      }
+     ],
+     "recommended_actions": [
+      "Check whether the nightly audit_log archive job is holding DB connections or locks on the player-account database, and confirm with the DBA [pm-2026-08-player-db-pool]; if confirmed, pause or kill the job rather than restarting the service.",
+      "Identify the upstream behind /v1/profile from the proxy/mesh configuration and its health, since the 503 message does not name it.",
+      "Do not restart player-account or roll back: no deploy in the window and past incident pm-2026-08-player-db-pool shows repeated restarts did not help.",
+      "Check whether the pool or connection limit for the upstream is saturated during 02:18-02:30 using pool metrics, which were not available in this investigation.",
+      "Escalate to SEV2 if the error rate rises above 10% or login failures begin."
+     ],
+     "open_questions": [
+      "Which upstream service or database /v1/profile calls, and is it the source of the resets?",
+      "Is there a causal link between the audit_log archive job and the 503s, or is it only a timing coincidence?",
+      "No runbook matched this symptom, so no runbook-based mitigation could be cited.",
+      "No pool, connection, or CPU/memory metrics were checked for player-account or its database.",
+      "Why logins and session refreshes still succeed while /v1/profile fails is not explained by the data.",
+      "Error rate is about 7%, which sits at the SEV3/SEV2 boundary; the trend after 02:29 is not yet known."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 4,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 23282,
+     "output_tokens": 2260,
+     "cost_usd": 0.003459,
+     "latency_s": 14.36,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:44Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     },
+     "L0080": {
+      "id": "L0080",
+      "ts": "2026-12-10T02:19:04Z",
+      "service": "player-account",
+      "level": "WARN",
+      "message": "slow query on table audit_log 820ms (nightly archive job)"
+     },
+     "L0088": {
+      "id": "L0088",
+      "ts": "2026-12-10T02:20:47Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     },
+     "L0097": {
+      "id": "L0097",
+      "ts": "2026-12-10T02:22:11Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     },
+     "L0107": {
+      "id": "L0107",
+      "ts": "2026-12-10T02:24:54Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     },
+     "L0113": {
+      "id": "L0113",
+      "ts": "2026-12-10T02:26:15Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     },
+     "L0121": {
+      "id": "L0121",
+      "ts": "2026-12-10T02:28:01Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "HTTP 503 GET /v1/profile: upstream connect error or disconnect/reset before headers"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3649,
+     "output_tokens": 1136,
+     "cost_usd": 0.000933,
+     "latency_s": 6.22,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

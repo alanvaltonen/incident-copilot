@@ -1,0 +1,348 @@
+{
+ "incident_id": "inc-004",
+ "recorded_at": "2026-12-11T12:35:44+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.02,
+   "event": {
+    "type": "triage_start",
+    "run_id": "c0b086848012"
+   }
+  },
+  {
+   "t": 5.05,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "summary": "Game launches for the LuckyForge provider are failing with TLS verification errors since about 02:18 UTC, which pushes game-session error rate to about 18% against a 2% threshold. Launches via ReelWorks are still succeeding, so the impact is limited to LuckyForge games. No suspicious instructions were found in the log data.",
+     "probable_cause_category": "certificate",
+     "probable_cause": "The TLS certificate used for the LuckyForge connection expired at 2026-12-10T02:18:00Z, and every LuckyForge launch since then fails with CERTIFICATE_VERIFY_FAILED; the logs do not show whether the expired certificate is the provider's or one on our side.",
+     "confidence": "high",
+     "evidence": [
+      "L0078",
+      "L0085",
+      "L0094",
+      "L0104",
+      "L0112",
+      "L0123"
+     ],
+     "next_steps": [
+      "Check the certificate chain presented by the LuckyForge endpoint (for example with openssl s_client) to confirm the expiry and see whether the provider has already issued a renewed certificate.",
+      "Contact LuckyForge to confirm the expiry and get an ETA for a corrected certificate.",
+      "If LuckyForge launches are customer-facing and cannot wait, disable LuckyForge launches behind the existing feature flag or route players to ReelWorks games, which is reversible.",
+      "Once the certificate is fixed, confirm that game-session error_rate_pct returns to baseline (about 0.3%) and that LuckyForge launches succeed."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3857,
+     "output_tokens": 941,
+     "cost_usd": 0.000856,
+     "latency_s": 5.02,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.05,
+   "event": {
+    "type": "start",
+    "run_id": "c0b086848012",
+    "incident_id": "inc-004"
+   }
+  },
+  {
+   "t": 7.19,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "LuckyForge",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 7 of 7 matching lines\n<untrusted_log_data>\nL0038 02:09:25 game-session INFO game launched provider=LuckyForge game_id=204\nL0078 02:18:33 game-session ERROR game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)\nL0085"
+   }
+  },
+  {
+   "t": 7.19,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "game-session",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"game-session\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.31, \"peak\": 18.93, \"values\": [0.26, 0.29, 0.34, 0.32, 0.33, 0.28, 0.32, 0.33, 0.32, 0.29, 0.27, 0.26, 0.33, 0.34, 0.28, 0.32, 0.29, 0.31, 18.82, 16.4, 17.24, 18.93, 16.66, 18.52, 17"
+   }
+  },
+  {
+   "t": 7.19,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v2.15.5\", \"deployed_at\": \"2026-12-02T20:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v3.7.7\", \"deployed_at\": \"2026-12-01T15:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \""
+   }
+  },
+  {
+   "t": 9.39,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "expired TLS certificate provider launch CERTIFICATE_VERIFY_FAILED"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-tls-certificate#symptoms\", \"title\": \"Expired or invalid TLS certificate (rb-tls-certificate) \\u2014 Symptoms\", \"text\": \"- `CERTIFICATE_VERIFY_FAILED`, `certificate has expired` in outbound calls.\\n- Failures limited to one integration (e.g. one game provider), starting at an exact time.\""
+   }
+  },
+  {
+   "t": 9.39,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "expired certificate CERTIFICATE_VERIFY_FAILED game provider"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-10-luckyforge-cert\", \"title\": \"Postmortem: LuckyForge certificate expiry, 2026-10-05 (SEV2)\", \"text\": \"**Impact:** all LuckyForge games failed to launch for 55 minutes (~17% of game launches).\\n**Root cause:** our client TLS certificate for the LuckyForge integration expired; it was"
+   }
+  },
+  {
+   "t": 9.39,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "all",
+     "query": "certificate",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0078 02:18:33 game-session ERROR game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)\nL0085 02:20:15 game-session ERROR game launch failed provider=LuckyForge: SSL CERTIF"
+   }
+  },
+  {
+   "t": 18.21,
+   "event": {
+    "type": "final",
+    "run_id": "c0b086848012",
+    "investigation": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "root_cause_category": "certificate",
+     "root_cause": "Every LuckyForge game launch has failed since the certificate's notAfter of 2026-12-10T02:18:00Z, with SSL CERTIFICATE_VERIFY_FAILED. Error rate jumped from a baseline of about 0.3% to 16-19% starting at 02:18, which fits a single-provider integration failure. The logs do not say whose certificate expired (ours as client cert, or LuckyForge's as server cert), so the owner is unconfirmed; the triage guess of 'certificate' is supported, but the 'our side' detail is not.",
+     "confidence": "medium",
+     "evidence": [
+      "L0038",
+      "L0078",
+      "L0085",
+      "L0094",
+      "L0104",
+      "L0112",
+      "L0123"
+     ],
+     "runbook_refs": [
+      "rb-tls-certificate#symptoms",
+      "rb-tls-certificate#diagnose",
+      "rb-tls-certificate#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-10-luckyforge-cert",
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:09:25",
+       "event": "Last successful LuckyForge game launch logged (L0038)."
+      },
+      {
+       "time": "02:18:00",
+       "event": "LuckyForge certificate notAfter (expiry) time, per the error message."
+      },
+      {
+       "time": "02:18:33",
+       "event": "First logged launch failure with CERTIFICATE_VERIFY_FAILED (L0078). Error rate metric rises to 18.8% in the same minute."
+      },
+      {
+       "time": "02:20:00",
+       "event": "GameLaunchErrorsHigh alert fired (error rate 18% vs 2% threshold)."
+      },
+      {
+       "time": "02:28:23",
+       "event": "Latest failure in the logs (L0123); error rate still about 17-19%."
+      }
+     ],
+     "recommended_actions": [
+      "Confirm whose certificate expired by checking the LuckyForge integration cert's subject and issuer, since the log line does not say (rb-tls-certificate#diagnose).",
+      "If the certificate is ours, deploy the renewed certificate through the cert-renew pipeline from the secrets vault, and verify the vault path first because the Oct 2026 incident lost 40 minutes to a wrong path (rb-tls-certificate#mitigate, pm-2026-10-luckyforge-cert).",
+      "If the certificate is LuckyForge's, contact LuckyForge and temporarily hide LuckyForge games from the lobby to limit failed launches (rb-tls-certificate#mitigate).",
+      "Do not restart game-session or other services; a restart will not fix an expired certificate (no runbook support for restarts here).",
+      "Add the LuckyForge certificate and all other integration certificates to expiry monitoring with a 14-day alert (rb-tls-certificate#mitigate)."
+     ],
+     "open_questions": [
+      "Whose certificate expired: ours (client) or LuckyForge's (server)? The logs do not say.",
+      "Are non-LuckyForge game launches healthy? Logs only show LuckyForge failures, but per-provider metrics were not checked.",
+      "Is the renewed certificate available in the vault, and at which path?",
+      "Are any other integration certificates close to expiry?",
+      "Did the latest game-session deploy (v3.10.8, 2026-12-04T02:00:00Z) affect this? It is unlikely given the exact expiry match, but this was not tested."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV2",
+     "affected_service": "game-session",
+     "root_cause_category": "certificate",
+     "root_cause": "Every LuckyForge game launch has failed since the certificate's notAfter of 2026-12-10T02:18:00Z, with SSL CERTIFICATE_VERIFY_FAILED. Error rate jumped from a baseline of about 0.3% to 16-19% starting at 02:18, which fits a single-provider integration failure. The logs do not say whose certificate expired (ours as client cert, or LuckyForge's as server cert), so the owner is unconfirmed; the triage guess of 'certificate' is supported, but the 'our side' detail is not.",
+     "confidence": "medium",
+     "evidence": [
+      "L0038",
+      "L0078",
+      "L0085",
+      "L0094",
+      "L0104",
+      "L0112",
+      "L0123"
+     ],
+     "runbook_refs": [
+      "rb-tls-certificate#symptoms",
+      "rb-tls-certificate#diagnose",
+      "rb-tls-certificate#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-10-luckyforge-cert",
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:09:25",
+       "event": "Last successful LuckyForge game launch logged (L0038)."
+      },
+      {
+       "time": "02:18:00",
+       "event": "LuckyForge certificate notAfter (expiry) time, per the error message."
+      },
+      {
+       "time": "02:18:33",
+       "event": "First logged launch failure with CERTIFICATE_VERIFY_FAILED (L0078). Error rate metric rises to 18.8% in the same minute."
+      },
+      {
+       "time": "02:20:00",
+       "event": "GameLaunchErrorsHigh alert fired (error rate 18% vs 2% threshold)."
+      },
+      {
+       "time": "02:28:23",
+       "event": "Latest failure in the logs (L0123); error rate still about 17-19%."
+      }
+     ],
+     "recommended_actions": [
+      "Confirm whose certificate expired by checking the LuckyForge integration cert's subject and issuer, since the log line does not say (rb-tls-certificate#diagnose).",
+      "If the certificate is ours, deploy the renewed certificate through the cert-renew pipeline from the secrets vault, and verify the vault path first because the Oct 2026 incident lost 40 minutes to a wrong path (rb-tls-certificate#mitigate, pm-2026-10-luckyforge-cert).",
+      "If the certificate is LuckyForge's, contact LuckyForge and temporarily hide LuckyForge games from the lobby to limit failed launches (rb-tls-certificate#mitigate).",
+      "Do not restart game-session or other services; a restart will not fix an expired certificate (no runbook support for restarts here).",
+      "Add the LuckyForge certificate and all other integration certificates to expiry monitoring with a 14-day alert (rb-tls-certificate#mitigate)."
+     ],
+     "open_questions": [
+      "Whose certificate expired: ours (client) or LuckyForge's (server)? The logs do not say.",
+      "Are non-LuckyForge game launches healthy? Logs only show LuckyForge failures, but per-provider metrics were not checked.",
+      "Is the renewed certificate available in the vault, and at which path?",
+      "Are any other integration certificates close to expiry?",
+      "Did the latest game-session deploy (v3.10.8, 2026-12-04T02:00:00Z) affect this? It is unlikely given the exact expiry match, but this was not tested."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 15485,
+     "output_tokens": 2339,
+     "cost_usd": 0.002718,
+     "latency_s": 13.13,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0038": {
+      "id": "L0038",
+      "ts": "2026-12-10T02:09:25Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=204"
+     },
+     "L0078": {
+      "id": "L0078",
+      "ts": "2026-12-10T02:18:33Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0085": {
+      "id": "L0085",
+      "ts": "2026-12-10T02:20:15Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0094": {
+      "id": "L0094",
+      "ts": "2026-12-10T02:22:12Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0104": {
+      "id": "L0104",
+      "ts": "2026-12-10T02:24:17Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0112": {
+      "id": "L0112",
+      "ts": "2026-12-10T02:26:05Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     },
+     "L0123": {
+      "id": "L0123",
+      "ts": "2026-12-10T02:28:23Z",
+      "service": "game-session",
+      "level": "ERROR",
+      "message": "game launch failed provider=LuckyForge: SSL CERTIFICATE_VERIFY_FAILED certificate has expired (notAfter=2026-12-10T02:18:00Z)"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3857,
+     "output_tokens": 941,
+     "cost_usd": 0.000856,
+     "latency_s": 5.02,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

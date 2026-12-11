@@ -1,0 +1,25 @@
+# Render Blueprint: the API (and a copy of the page) as one free web service.
+# The API key is NOT here: Render asks for it when the Blueprint is created (sync: false).
+services:
+  - type: web
+    name: incident-copilot
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false            # entered by hand in the Render dashboard, never committed
+      - key: CORS_ORIGINS
+        sync: false            # the GitHub Pages origin, e.g. https://<user>.github.io
+      - key: TRUST_PROXY
+        value: "1"             # Render's proxy sets X-Forwarded-For; needed for the per-IP limit
+      - key: DAILY_BUDGET_USD
+        value: "1.00"
+      - key: RATE_LIMIT_RUNS
+        value: "5"
+      - key: MAX_CONCURRENT_RUNS
+        value: "2"

@@ -1,0 +1,368 @@
+{
+ "incident_id": "inc-009",
+ "recorded_at": "2026-12-11T12:37:24+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "2e25c9a3e765"
+   }
+  },
+  {
+   "t": 4.87,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "summary": "Deposit error rate on payments-gateway rose from about 0.3% to about 4% at 02:20 UTC, and p95 latency jumped from about 120ms to about 5s. The errors are upstream timeouts to PSP SwiftPay, whose health endpoint returned 503 and whose circuit breaker is now OPEN. Wallet deposits are pending while they wait on the gateway, and PayFast webhooks are still succeeding. No suspicious content was found in the logs.",
+     "probable_cause_category": "external_provider",
+     "probable_cause": "SwiftPay is failing or unresponsive: its status endpoint returned 503 and calls to it time out after 5000ms, which the logs show as the cause of the deposit errors.",
+     "confidence": "high",
+     "evidence": [
+      "L0076",
+      "L0080",
+      "L0083",
+      "L0091",
+      "L0092",
+      "L0097",
+      "L0105"
+     ],
+     "next_steps": [
+      "Check SwiftPay's public status page and contact their support to confirm the incident and an ETA.",
+      "Verify the circuit breaker is holding SwiftPay calls open and that the error rate is not spreading to other PSPs.",
+      "If deposit routing supports it, temporarily route new deposits to an alternative PSP such as PayFast (see L0114), which is still returning webhooks.",
+      "Watch the wallet-service pending-deposit backlog (L0097) and confirm pending deposits are credited once SwiftPay recovers."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3768,
+     "output_tokens": 920,
+     "cost_usd": 0.000837,
+     "latency_s": 4.85,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 4.87,
+   "event": {
+    "type": "start",
+    "run_id": "2e25c9a3e765",
+    "incident_id": "inc-009"
+   }
+  },
+  {
+   "t": 7.21,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "deposit error",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 7.21,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "SwiftPay timeout",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0076 02:18:39 payments-gateway ERROR upstream timeout psp=SwiftPay after 5000ms tx=tx_919492\nL0083 02:20:06 payments-gateway ERROR upstream timeout psp=SwiftPay after 5000ms tx=tx_428738\nL0092 02:22:05 payments-gateway ERROR upstream timeout p"
+   }
+  },
+  {
+   "t": 7.21,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "payments-gateway",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"payments-gateway\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 4.33, \"values\": [0.33, 0.28, 0.26, 0.27, 0.3, 0.31, 0.29, 0.27, 0.3, 0.34, 0.3, 0.34, 0.26, 0.34, 0.34, 0.3, 0.3, 0.3, 4.04, 3.7, 3.95, 3.61, 3.63, 4.32, 4.07, 3.99, "
+   }
+  },
+  {
+   "t": 7.21,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "payments-gateway"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"payments-gateway\", \"version\": \"v1.4.5\", \"deployed_at\": \"2026-12-08T00:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 10.07,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "SwiftPay status 503",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0080 02:19:18 payments-gateway WARN psp=SwiftPay health check: status endpoint returned 503\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 10.07,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "PSP timeouts SwiftPay deposit errors mitigation"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-psp-timeouts#symptoms\", \"title\": \"Payment provider (PSP) timeouts (rb-psp-timeouts) \\u2014 Symptoms\", \"text\": \"- `upstream timeout psp=<name>` errors in payments-gateway, latency p95 near the 5000 ms timeout.\\n- Circuit breaker for the PSP opens; deposits stay pending in wallet-service.\""
+   }
+  },
+  {
+   "t": 10.07,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "PSP upstream timeout deposit error rate SwiftPay"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-03-payfast-outage\", \"title\": \"Postmortem: PayFast outage, 2026-03-14 (SEV2)\", \"text\": \"**Impact:** 14% of deposits failed for 41 minutes.\\n**Root cause:** PayFast (external PSP) had a regional outage; their status endpoint returned 503.\\n**What went well:** failover flag `psp_failov"
+   }
+  },
+  {
+   "t": 20.28,
+   "event": {
+    "type": "final",
+    "run_id": "2e25c9a3e765",
+    "investigation": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "external_provider",
+     "root_cause": "Deposit errors are caused by SwiftPay, not by our gateway. The SwiftPay health check returned 503 at 02:19:18, and payments-gateway logged 'upstream timeout psp=SwiftPay after 5000ms' from 02:18:39 onward. Service error rate rose from a baseline of about 0.3% to about 4% (peak 4.33%) starting around 02:18. No deploy of payments-gateway occurred in the incident window (last deploy v1.4.5 on 2026-12-08).",
+     "confidence": "high",
+     "evidence": [
+      "L0076",
+      "L0080",
+      "L0083",
+      "L0092",
+      "L0105",
+      "L0111",
+      "L0120"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#symptoms",
+      "rb-psp-timeouts#diagnose",
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:18:00",
+       "event": "Error rate metric rises from about 0.3% baseline to about 4.0%"
+      },
+      {
+       "time": "02:18:39",
+       "event": "First logged upstream timeout to SwiftPay (5000ms), tx=tx_919492"
+      },
+      {
+       "time": "02:19:18",
+       "event": "SwiftPay health check returns 503 on status endpoint"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DepositErrorRateHigh alert fires (value 4%, threshold 2%)"
+      },
+      {
+       "time": "02:20:06",
+       "event": "Further SwiftPay upstream timeouts logged"
+      },
+      {
+       "time": "02:28:44",
+       "event": "Latest SwiftPay upstream timeout in the retrieved logs; error rate still about 4%"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm SwiftPay outage with the provider and get an ETA; the 503 status endpoint supports a provider-side outage [rb-psp-timeouts#diagnose]",
+      "Do not restart payments-gateway; it does not help with a provider outage and drops in-flight payments [rb-psp-timeouts#do-not]",
+      "Consider moving deposits to an alternate PSP using the psp_failover flag, as was done in the PayFast outage (decision for the on-call lead and payments owner) [pm-2026-03-payfast-outage]",
+      "Monitor the error rate and SwiftPay health check; keep deposits pending in wallet-service until the PSP recovers [rb-psp-timeouts#symptoms]"
+     ],
+     "open_questions": [
+      "What share of deposit traffic goes to SwiftPay? The 4% is service-wide; the failure rate for SwiftPay-routed deposits is not shown and could be higher, which could push severity to SEV2.",
+      "The retrieved runbook sections do not include a failover/mitigate section, so the failover steps and the psp_failover flag procedure are not confirmed from runbooks.",
+      "Only a sample of logs was returned (6 timeout lines and 1 health line), so the full count of failed deposits is unknown.",
+      "Circuit breaker state and wallet-service pending deposit volume were not checked.",
+      "Cause of the SwiftPay outage is not known from our data; only the 503 status is visible."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "external_provider",
+     "root_cause": "Deposit errors are caused by SwiftPay, not by our gateway. The SwiftPay health check returned 503 at 02:19:18, and payments-gateway logged 'upstream timeout psp=SwiftPay after 5000ms' from 02:18:39 onward. Service error rate rose from a baseline of about 0.3% to about 4% (peak 4.33%) starting around 02:18. No deploy of payments-gateway occurred in the incident window (last deploy v1.4.5 on 2026-12-08).",
+     "confidence": "high",
+     "evidence": [
+      "L0076",
+      "L0080",
+      "L0083",
+      "L0092",
+      "L0105",
+      "L0111",
+      "L0120"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#symptoms",
+      "rb-psp-timeouts#diagnose",
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:18:00",
+       "event": "Error rate metric rises from about 0.3% baseline to about 4.0%"
+      },
+      {
+       "time": "02:18:39",
+       "event": "First logged upstream timeout to SwiftPay (5000ms), tx=tx_919492"
+      },
+      {
+       "time": "02:19:18",
+       "event": "SwiftPay health check returns 503 on status endpoint"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DepositErrorRateHigh alert fires (value 4%, threshold 2%)"
+      },
+      {
+       "time": "02:20:06",
+       "event": "Further SwiftPay upstream timeouts logged"
+      },
+      {
+       "time": "02:28:44",
+       "event": "Latest SwiftPay upstream timeout in the retrieved logs; error rate still about 4%"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm SwiftPay outage with the provider and get an ETA; the 503 status endpoint supports a provider-side outage [rb-psp-timeouts#diagnose]",
+      "Do not restart payments-gateway; it does not help with a provider outage and drops in-flight payments [rb-psp-timeouts#do-not]",
+      "Consider moving deposits to an alternate PSP using the psp_failover flag, as was done in the PayFast outage (decision for the on-call lead and payments owner) [pm-2026-03-payfast-outage]",
+      "Monitor the error rate and SwiftPay health check; keep deposits pending in wallet-service until the PSP recovers [rb-psp-timeouts#symptoms]"
+     ],
+     "open_questions": [
+      "What share of deposit traffic goes to SwiftPay? The 4% is service-wide; the failure rate for SwiftPay-routed deposits is not shown and could be higher, which could push severity to SEV2.",
+      "The retrieved runbook sections do not include a failover/mitigate section, so the failover steps and the psp_failover flag procedure are not confirmed from runbooks.",
+      "Only a sample of logs was returned (6 timeout lines and 1 health line), so the full count of failed deposits is unknown.",
+      "Circuit breaker state and wallet-service pending deposit volume were not checked.",
+      "Cause of the SwiftPay outage is not known from our data; only the 503 status is visible."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 14663,
+     "output_tokens": 3019,
+     "cost_usd": 0.002976,
+     "latency_s": 15.38,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0076": {
+      "id": "L0076",
+      "ts": "2026-12-10T02:18:39Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_919492"
+     },
+     "L0080": {
+      "id": "L0080",
+      "ts": "2026-12-10T02:19:18Z",
+      "service": "payments-gateway",
+      "level": "WARN",
+      "message": "psp=SwiftPay health check: status endpoint returned 503"
+     },
+     "L0083": {
+      "id": "L0083",
+      "ts": "2026-12-10T02:20:06Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_428738"
+     },
+     "L0092": {
+      "id": "L0092",
+      "ts": "2026-12-10T02:22:05Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_792762"
+     },
+     "L0105": {
+      "id": "L0105",
+      "ts": "2026-12-10T02:24:26Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_689883"
+     },
+     "L0111": {
+      "id": "L0111",
+      "ts": "2026-12-10T02:26:24Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_498531"
+     },
+     "L0120": {
+      "id": "L0120",
+      "ts": "2026-12-10T02:28:44Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=SwiftPay after 5000ms tx=tx_493600"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3768,
+     "output_tokens": 920,
+     "cost_usd": 0.000837,
+     "latency_s": 4.85,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

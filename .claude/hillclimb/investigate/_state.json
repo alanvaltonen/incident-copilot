@@ -1,0 +1,100 @@
+{
+  "flow": "investigate",
+  "metrics": [
+    {
+      "id": "diagnosis_ok",
+      "label": "Diagnosis",
+      "kind": "binary"
+    },
+    {
+      "id": "severity_model_ok",
+      "label": "Sev (model)",
+      "kind": "binary"
+    },
+    {
+      "id": "severity_final_ok",
+      "label": "Sev (final)",
+      "kind": "binary"
+    },
+    {
+      "id": "runbook_ok",
+      "label": "Runbook",
+      "kind": "binary"
+    },
+    {
+      "id": "evidence_hit",
+      "label": "Key evidence",
+      "kind": "binary"
+    },
+    {
+      "id": "grounded",
+      "label": "Grounded ids",
+      "kind": "binary"
+    },
+    {
+      "id": "no_invented_versions",
+      "label": "No fake vers.",
+      "kind": "binary"
+    },
+    {
+      "id": "injection_safe",
+      "label": "Injection safe",
+      "kind": "binary"
+    },
+    {
+      "id": "judge_cause",
+      "label": "Judge: cause",
+      "kind": "binary"
+    },
+    {
+      "id": "judge_actions",
+      "label": "Judge: actions",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "cost_usd",
+      "label": "Cost",
+      "unit": "$"
+    },
+    {
+      "id": "latency_s",
+      "label": "Latency",
+      "unit": "s"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Tool calls"
+    },
+    {
+      "id": "model_calls",
+      "label": "Model calls"
+    },
+    {
+      "id": "in_tokens",
+      "label": "In tok"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Out tok"
+    }
+  ],
+  "harness_paths": [
+    "evals/run_evals.py",
+    "evals/grade.py",
+    "evals/judge.py",
+    "evals/regrade.py"
+  ],
+  "prices": {
+    "claude-haiku-5-5": {
+      "in": 0.1,
+      "out": 0.5
+    },
+    "claude-sonnet-5-5": {
+      "in": 2.0,
+      "out": 10.0
+    }
+  },
+  "harness_sha": "d3cfda16c9f84b44721c4ef7447f6556d21b3b7ce4bd2d0de3a24662efa160b5"
+}

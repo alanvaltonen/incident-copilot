@@ -1,0 +1,47 @@
+# On every push to main: run the tests (no API key needed), then publish the page to GitHub Pages.
+# Live AI: set the repository variable API_BASE to the Render URL (Settings > Secrets and variables > Actions > Variables).
+# Without it the published page plays the recorded runs only.
+name: tests and pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python scripts/build_static.py --site ${API_BASE:+--api-base "$API_BASE"} --docs-url "$REPO_URL"
+        env:
+          API_BASE: ${{ vars.API_BASE }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

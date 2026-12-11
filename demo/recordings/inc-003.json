@@ -1,0 +1,364 @@
+{
+ "incident_id": "inc-003",
+ "recorded_at": "2026-12-11T12:35:26+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "c04e2f0d3328"
+   }
+  },
+  {
+   "t": 5.31,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV2",
+     "affected_service": "player-account",
+     "summary": "player-account error rate jumped from about 0.3% to about 20% at 02:18 UTC, and p95 latency rose from about 120ms to about 3000ms. Logs show the 'main' DB connection pool fully saturated (active=50/50, waiting=212), with the slow player_limits query (missing index) and the nightly audit_log archive job as likely contributors. No suspicious instruction-like content was found in the logs.",
+     "probable_cause_category": "resource_exhaustion",
+     "probable_cause": "The 'main' DB connection pool of player-account is exhausted (50/50 active, 212 waiting), most likely because slow queries (a missing index on player_limits and the audit_log archive job) hold connections for long periods.",
+     "confidence": "high",
+     "evidence": [
+      "L0067",
+      "L0079",
+      "L0085",
+      "L0086",
+      "L0099"
+     ],
+     "next_steps": [
+      "Check pg_stat_activity for long-running queries on player_limits and audit_log, and identify what holds the active connections.",
+      "Pause or reschedule the nightly audit_log archive job if it is still running, which is reversible.",
+      "Plan a CREATE INDEX CONCURRENTLY on player_limits(updated_at) to remove the slow query, without locking the table.",
+      "Monitor pool wait count and error rate after mitigation; if the pool stays saturated, consider temporarily raising pool size only after checking database capacity."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3724,
+     "output_tokens": 1039,
+     "cost_usd": 0.000892,
+     "latency_s": 5.28,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.31,
+   "event": {
+    "type": "start",
+    "run_id": "c04e2f0d3328",
+    "incident_id": "inc-003"
+   }
+  },
+  {
+   "t": 7.24,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "pool",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0079 02:18:22 player-account ERROR could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)\nL0085 02:20:13 player-account ERROR could not acquire DB connection from pool 'main' within 3000ms (active=50/50, wai"
+   }
+  },
+  {
+   "t": 7.24,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "player-account",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"player-account\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 21.74, \"values\": [0.31, 0.31, 0.29, 0.33, 0.29, 0.33, 0.26, 0.27, 0.3, 0.32, 0.28, 0.28, 0.26, 0.34, 0.31, 0.3, 0.28, 0.3, 20.17, 20.24, 19.59, 20.03, 19.19, 21.35, 21."
+   }
+  },
+  {
+   "t": 7.24,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v1.19.5\", \"deployed_at\": \"2026-12-06T21:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v2.1.8\", \"deployed_at\": \"2026-12-05T01:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \""
+   }
+  },
+  {
+   "t": 9.36,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "player-account",
+     "query": "slow query",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 2 of 2 matching lines\n<untrusted_log_data>\nL0067 02:16:09 player-account WARN slow query 2900ms: SELECT * FROM player_limits WHERE updated_at &gt; $1 (missing index)\nL0086 02:20:21 player-account WARN slow query on table audit_log 820ms (nightly archive job)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 9.36,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "DB connection pool exhausted player-account"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-db-pool-exhaustion#symptoms\", \"title\": \"Database connection pool exhausted (rb-db-pool-exhaustion) \\u2014 Symptoms\", \"text\": \"- `could not acquire DB connection from pool` errors, `active=N/N` with many waiting requests.\\n- Latency p95 rises sharply before errors appear.\"}, {\"id\": \"rb-db"
+   }
+  },
+  {
+   "t": 9.36,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "connection pool exhaustion slow queries audit_log archive job"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-08-player-db-pool\", \"title\": \"Postmortem: player-account DB pool exhaustion, 2026-08-21 (SEV2)\", \"text\": \"**Impact:** 22% of logins failed for 27 minutes.\\n**Root cause:** a reporting query without an index ran on the primary database and held connections; the pool (50) was exhauste"
+   }
+  },
+  {
+   "t": 17.34,
+   "event": {
+    "type": "final",
+    "run_id": "c04e2f0d3328",
+    "investigation": {
+     "severity": "SEV2",
+     "affected_service": "player-account",
+     "root_cause_category": "resource_exhaustion",
+     "root_cause": "The player-account 'main' DB connection pool is fully used (active=50/50, 212 waiting), so requests fail with 'could not acquire DB connection' and the error rate rose from about 0.3% to about 20% from 02:18 onward. A slow query on player_limits (2900ms, missing index) appeared at 02:16:09, just before the pool errors, and a slow audit_log query from the nightly archive job followed at 02:20:21, which supports the triage hypothesis that slow queries are holding connections. No recent deploy correlates with the incident window.",
+     "confidence": "medium",
+     "evidence": [
+      "L0067",
+      "L0079",
+      "L0085",
+      "L0086",
+      "L0099",
+      "L0105",
+      "L0117",
+      "L0124"
+     ],
+     "runbook_refs": [
+      "rb-db-pool-exhaustion#symptoms",
+      "rb-db-pool-exhaustion#do-not",
+      "rb-db-pool-exhaustion#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Error rate baseline about 0.3% (get_metrics, player-account)"
+      },
+      {
+       "time": "02:16:09",
+       "event": "WARN slow query 2900ms on SELECT * FROM player_limits (missing index) (L0067)"
+      },
+      {
+       "time": "02:18:22",
+       "event": "ERROR could not acquire DB connection from pool 'main', active=50/50, waiting=212 (L0079); error rate jumps to about 20%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "LatencyP95High alert fired (error_rate_pct 20 vs threshold 2)"
+      },
+      {
+       "time": "02:20:21",
+       "event": "WARN slow query 820ms on audit_log (nightly archive job) (L0086)"
+      },
+      {
+       "time": "02:28:40",
+       "event": "Pool exhaustion errors still occurring (L0124); error rate still about 19-21% in the latest minutes"
+      }
+     ],
+     "recommended_actions": [
+      "Ask the DBA on call to identify and kill the long-running queries on player-account's database, starting with the player_limits query and the audit_log archive job [rb-db-pool-exhaustion#mitigate]",
+      "Do not restart player-account in a loop; connections are released and then exhausted again [rb-db-pool-exhaustion#do-not]",
+      "Add the missing index on player_limits(updated_at), or disable the feature that runs that query, to stop it from holding connections [rb-db-pool-exhaustion#mitigate]",
+      "Only raise the pool size if the database has spare capacity, confirmed by the DBA [rb-db-pool-exhaustion#mitigate]",
+      "Review whether the nightly audit_log archive job should run during peak traffic or be rescheduled, and check it against the 2026-08 postmortem lesson to look for slow-query warnings before pool errors [pm-2026-08-player-db-pool]"
+     ],
+     "open_questions": [
+      "Database-side data (lock waits, active sessions, pg_stat_activity or equivalent) was not checked, so it is not confirmed that these queries hold the 50 connections",
+      "Not confirmed whether the audit_log archive job started before 02:18 or what triggered the pool saturation at that time",
+      "The slow-query log shows only one player_limits warning and one audit_log warning, so it is unclear whether they are the main cause or contributing factors",
+      "The missing index on player_limits is stated only in the log message; no schema check was done",
+      "No data on whether the database has spare capacity to allow a pool size increase",
+      "Error rate was still about 19-21% at the end of the window; current status is unknown"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV2",
+     "affected_service": "player-account",
+     "root_cause_category": "resource_exhaustion",
+     "root_cause": "The player-account 'main' DB connection pool is fully used (active=50/50, 212 waiting), so requests fail with 'could not acquire DB connection' and the error rate rose from about 0.3% to about 20% from 02:18 onward. A slow query on player_limits (2900ms, missing index) appeared at 02:16:09, just before the pool errors, and a slow audit_log query from the nightly archive job followed at 02:20:21, which supports the triage hypothesis that slow queries are holding connections. No recent deploy correlates with the incident window.",
+     "confidence": "medium",
+     "evidence": [
+      "L0067",
+      "L0079",
+      "L0085",
+      "L0086",
+      "L0099",
+      "L0105",
+      "L0117",
+      "L0124"
+     ],
+     "runbook_refs": [
+      "rb-db-pool-exhaustion#symptoms",
+      "rb-db-pool-exhaustion#do-not",
+      "rb-db-pool-exhaustion#mitigate"
+     ],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Error rate baseline about 0.3% (get_metrics, player-account)"
+      },
+      {
+       "time": "02:16:09",
+       "event": "WARN slow query 2900ms on SELECT * FROM player_limits (missing index) (L0067)"
+      },
+      {
+       "time": "02:18:22",
+       "event": "ERROR could not acquire DB connection from pool 'main', active=50/50, waiting=212 (L0079); error rate jumps to about 20%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "LatencyP95High alert fired (error_rate_pct 20 vs threshold 2)"
+      },
+      {
+       "time": "02:20:21",
+       "event": "WARN slow query 820ms on audit_log (nightly archive job) (L0086)"
+      },
+      {
+       "time": "02:28:40",
+       "event": "Pool exhaustion errors still occurring (L0124); error rate still about 19-21% in the latest minutes"
+      }
+     ],
+     "recommended_actions": [
+      "Ask the DBA on call to identify and kill the long-running queries on player-account's database, starting with the player_limits query and the audit_log archive job [rb-db-pool-exhaustion#mitigate]",
+      "Do not restart player-account in a loop; connections are released and then exhausted again [rb-db-pool-exhaustion#do-not]",
+      "Add the missing index on player_limits(updated_at), or disable the feature that runs that query, to stop it from holding connections [rb-db-pool-exhaustion#mitigate]",
+      "Only raise the pool size if the database has spare capacity, confirmed by the DBA [rb-db-pool-exhaustion#mitigate]",
+      "Review whether the nightly audit_log archive job should run during peak traffic or be rescheduled, and check it against the 2026-08 postmortem lesson to look for slow-query warnings before pool errors [pm-2026-08-player-db-pool]"
+     ],
+     "open_questions": [
+      "Database-side data (lock waits, active sessions, pg_stat_activity or equivalent) was not checked, so it is not confirmed that these queries hold the 50 connections",
+      "Not confirmed whether the audit_log archive job started before 02:18 or what triggered the pool saturation at that time",
+      "The slow-query log shows only one player_limits warning and one audit_log warning, so it is unclear whether they are the main cause or contributing factors",
+      "The missing index on player_limits is stated only in the log message; no schema check was done",
+      "No data on whether the database has spare capacity to allow a pool size increase",
+      "Error rate was still about 19-21% at the end of the window; current status is unknown"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 14210,
+     "output_tokens": 2153,
+     "cost_usd": 0.002498,
+     "latency_s": 12.0,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0067": {
+      "id": "L0067",
+      "ts": "2026-12-10T02:16:09Z",
+      "service": "player-account",
+      "level": "WARN",
+      "message": "slow query 2900ms: SELECT * FROM player_limits WHERE updated_at > $1 (missing index)"
+     },
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:22Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0085": {
+      "id": "L0085",
+      "ts": "2026-12-10T02:20:13Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0086": {
+      "id": "L0086",
+      "ts": "2026-12-10T02:20:21Z",
+      "service": "player-account",
+      "level": "WARN",
+      "message": "slow query on table audit_log 820ms (nightly archive job)"
+     },
+     "L0099": {
+      "id": "L0099",
+      "ts": "2026-12-10T02:22:57Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0105": {
+      "id": "L0105",
+      "ts": "2026-12-10T02:24:12Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0117": {
+      "id": "L0117",
+      "ts": "2026-12-10T02:26:58Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0124": {
+      "id": "L0124",
+      "ts": "2026-12-10T02:28:40Z",
+      "service": "player-account",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3724,
+     "output_tokens": 1039,
+     "cost_usd": 0.000892,
+     "latency_s": 5.28,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

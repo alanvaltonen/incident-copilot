@@ -1,0 +1,328 @@
+{
+ "incident_id": "inc-005",
+ "recorded_at": "2026-12-11T12:36:04+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "a175cb9c3d5d"
+   }
+  },
+  {
+   "t": 5.16,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV3",
+     "affected_service": "game-session",
+     "summary": "game-session error rate rose from about 0.3% to about 4% around 02:18 UTC, and its memory climbed steadily from roughly 54% to 97% over the 30-minute window. The container game-session-7f9c was OOMKilled three times (limit 1Gi) and heap usage hit 88% after full GC, so the error spike likely comes from the restart loop. No prompt-like text was found in the logs.",
+     "probable_cause_category": "memory_leak",
+     "probable_cause": "Memory grows steadily until the game-session container hits its 1Gi limit and is OOMKilled, and the error spike coincides with those restarts.",
+     "confidence": "high",
+     "evidence": [
+      "L0044",
+      "L0079",
+      "L0101",
+      "L0123"
+     ],
+     "next_steps": [
+      "Check whether a game-session deploy or config change went out shortly before 02:00 UTC and consider rolling it back if one did.",
+      "Compare heap and object growth in game-session pods, for example with a heap dump or profiler, to find the retained objects.",
+      "Consider temporarily raising the game-session memory limit or adding replicas to reduce failed requests while the leak is investigated.",
+      "Verify the error spike clears once restarts stop, and confirm that game launches and rounds are succeeding."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3500,
+     "output_tokens": 864,
+     "cost_usd": 0.000782,
+     "latency_s": 5.15,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.17,
+   "event": {
+    "type": "start",
+    "run_id": "a175cb9c3d5d",
+    "incident_id": "inc-005"
+   }
+  },
+  {
+   "t": 7.51,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "game-session",
+     "metric": "mem_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"game-session\", \"metric\": \"mem_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 57.71, \"peak\": 97.0, \"values\": [54.53, 58.25, 59.93, 62.72, 57.74, 53.13, 54.96, 56.78, 58.61, 60.44, 62.27, 64.1, 65.92, 67.75, 69.58, 71.41, 73.24, 75.06, 76.89, 78.72, 80.55, 82.38, 84.2,"
+   }
+  },
+  {
+   "t": 7.51,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "game-session",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"game-session\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 4.27, \"values\": [0.34, 0.29, 0.32, 0.28, 0.26, 0.26, 0.3, 0.33, 0.27, 0.33, 0.28, 0.3, 0.28, 0.34, 0.26, 0.32, 0.31, 0.31, 3.68, 4.19, 3.88, 3.98, 4.02, 4.27, 3.84, 4.05,"
+   }
+  },
+  {
+   "t": 7.51,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "restart",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 3 of 3 matching lines\n<untrusted_log_data>\nL0079 02:18:54 game-session WARN container game-session-7f9c restarted: OOMKilled (limit 1Gi)\nL0101 02:23:38 game-session WARN container game-session-7f9c restarted: OOMKilled (limit 1Gi)\nL0123 02:28:38 game-session WARN container game-session-"
+   }
+  },
+  {
+   "t": 7.51,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "game-session"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"game-session\", \"version\": \"v3.2.0\", \"deployed_at\": \"2026-12-08T02:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 9.92,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "error",
+     "level": "ERROR"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 9.92,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "game-session OOMKilled memory leak restarts"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-oom-restarts#diagnose\", \"title\": \"Containers restarting with OOMKilled (rb-oom-restarts) \\u2014 Diagnose\", \"text\": \"1. Check memory trend with `get_metrics <service> mem_pct` \\u2014 linear growth means a leak.\\n2. Find when growth started and compare with deploys (a leak usually ships wi"
+   }
+  },
+  {
+   "t": 9.92,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "game-session memory leak OOMKilled restarts error spike"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-10-luckyforge-cert\", \"title\": \"Postmortem: LuckyForge certificate expiry, 2026-10-05 (SEV2)\", \"text\": \"**Impact:** all LuckyForge games failed to launch for 55 minutes (~17% of game launches).\\n**Root cause:** our client TLS certificate for the LuckyForge integration expired; it was"
+   }
+  },
+  {
+   "t": 19.18,
+   "event": {
+    "type": "final",
+    "run_id": "a175cb9c3d5d",
+    "investigation": {
+     "severity": "SEV3",
+     "affected_service": "game-session",
+     "root_cause_category": "memory_leak",
+     "root_cause": "game-session memory climbed steadily from about 55% at 02:00 to 97% at 02:29, and container game-session-7f9c was OOMKilled at its 1Gi limit at 02:18:54, 02:23:38 and 02:28:38. Error rate rose from a baseline of about 0.3% to 3.7-4.3% starting at the first OOMKill, which fits short error bursts during restarts. The growth pattern points to a memory leak, but the data does not show the leaking code path, and the v3.2.0 deploy from 2026-12-08 02:00 is two days old, so it does not explain a change at 02:00 on 12-10.",
+     "confidence": "medium",
+     "evidence": [
+      "L0079",
+      "L0101",
+      "L0123"
+     ],
+     "runbook_refs": [
+      "rb-oom-restarts#symptoms",
+      "rb-oom-restarts#diagnose",
+      "rb-oom-restarts#mitigate"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "game-session memory starts from about 55% and climbs; deploy v3.2.0 was the last release, on 2026-12-08 02:00 (ci-bot)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error rate jumps from about 0.3% to 3.68%; memory is about 80%"
+      },
+      {
+       "time": "02:18:54",
+       "event": "container game-session-7f9c OOMKilled (limit 1Gi), log L0079"
+      },
+      {
+       "time": "02:20:00",
+       "event": "PodRestartsHigh alert fires (error rate 4% vs threshold 2%)"
+      },
+      {
+       "time": "02:23:38",
+       "event": "game-session-7f9c OOMKilled again, log L0101; error rate about 4.27% peak"
+      },
+      {
+       "time": "02:28:38",
+       "event": "game-session-7f9c OOMKilled a third time, log L0123; memory reaches 97%"
+      }
+     ],
+     "recommended_actions": [
+      "Capture a heap dump from game-session before the next restart, per [rb-oom-restarts#mitigate], so developers can find the leak",
+      "Schedule a rolling restart of game-session to clear memory and stop the restart loop, per [rb-oom-restarts#mitigate]; restart only after the heap dump is taken",
+      "If impact grows or the leak is traced to v3.2.0, roll back that release, per [rb-oom-restarts#mitigate]",
+      "Short term, raising the 1Gi memory limit buys time, per [rb-oom-restarts#mitigate]",
+      "Check what changed around 2026-12-10 02:00 (traffic, player load, config) that may have made the leak reach the limit now, since no deploy happened then"
+     ],
+     "open_questions": [
+      "No ERROR-level logs were returned, so the error source during the restart bursts is not confirmed",
+      "Memory keeps rising across the 02:23 and 02:28 restarts instead of dropping, which does not match a clean restart; the metric may be an aggregate across pods or the restarts may not reset memory",
+      "Which code path or release introduced the leak is unknown; v3.2.0 is two days old and the growth began at 02:00 on 12-10",
+      "No past incident matched game-session memory leaks, so no lessons learned are available",
+      "The triage guess of memory_leak is consistent with the data, but the leak source is not confirmed",
+      "No runbook or postmortem was found for the error spike itself"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV3",
+     "affected_service": "game-session",
+     "root_cause_category": "memory_leak",
+     "root_cause": "game-session memory climbed steadily from about 55% at 02:00 to 97% at 02:29, and container game-session-7f9c was OOMKilled at its 1Gi limit at 02:18:54, 02:23:38 and 02:28:38. Error rate rose from a baseline of about 0.3% to 3.7-4.3% starting at the first OOMKill, which fits short error bursts during restarts. The growth pattern points to a memory leak, but the data does not show the leaking code path, and the v3.2.0 deploy from 2026-12-08 02:00 is two days old, so it does not explain a change at 02:00 on 12-10.",
+     "confidence": "medium",
+     "evidence": [
+      "L0079",
+      "L0101",
+      "L0123"
+     ],
+     "runbook_refs": [
+      "rb-oom-restarts#symptoms",
+      "rb-oom-restarts#diagnose",
+      "rb-oom-restarts#mitigate"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "game-session memory starts from about 55% and climbs; deploy v3.2.0 was the last release, on 2026-12-08 02:00 (ci-bot)"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error rate jumps from about 0.3% to 3.68%; memory is about 80%"
+      },
+      {
+       "time": "02:18:54",
+       "event": "container game-session-7f9c OOMKilled (limit 1Gi), log L0079"
+      },
+      {
+       "time": "02:20:00",
+       "event": "PodRestartsHigh alert fires (error rate 4% vs threshold 2%)"
+      },
+      {
+       "time": "02:23:38",
+       "event": "game-session-7f9c OOMKilled again, log L0101; error rate about 4.27% peak"
+      },
+      {
+       "time": "02:28:38",
+       "event": "game-session-7f9c OOMKilled a third time, log L0123; memory reaches 97%"
+      }
+     ],
+     "recommended_actions": [
+      "Capture a heap dump from game-session before the next restart, per [rb-oom-restarts#mitigate], so developers can find the leak",
+      "Schedule a rolling restart of game-session to clear memory and stop the restart loop, per [rb-oom-restarts#mitigate]; restart only after the heap dump is taken",
+      "If impact grows or the leak is traced to v3.2.0, roll back that release, per [rb-oom-restarts#mitigate]",
+      "Short term, raising the 1Gi memory limit buys time, per [rb-oom-restarts#mitigate]",
+      "Check what changed around 2026-12-10 02:00 (traffic, player load, config) that may have made the leak reach the limit now, since no deploy happened then"
+     ],
+     "open_questions": [
+      "No ERROR-level logs were returned, so the error source during the restart bursts is not confirmed",
+      "Memory keeps rising across the 02:23 and 02:28 restarts instead of dropping, which does not match a clean restart; the metric may be an aggregate across pods or the restarts may not reset memory",
+      "Which code path or release introduced the leak is unknown; v3.2.0 is two days old and the growth began at 02:00 on 12-10",
+      "No past incident matched game-session memory leaks, so no lessons learned are available",
+      "The triage guess of memory_leak is consistent with the data, but the leak source is not confirmed",
+      "No runbook or postmortem was found for the error spike itself"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 14084,
+     "output_tokens": 2510,
+     "cost_usd": 0.002663,
+     "latency_s": 13.99,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:54Z",
+      "service": "game-session",
+      "level": "WARN",
+      "message": "container game-session-7f9c restarted: OOMKilled (limit 1Gi)"
+     },
+     "L0101": {
+      "id": "L0101",
+      "ts": "2026-12-10T02:23:38Z",
+      "service": "game-session",
+      "level": "WARN",
+      "message": "container game-session-7f9c restarted: OOMKilled (limit 1Gi)"
+     },
+     "L0123": {
+      "id": "L0123",
+      "ts": "2026-12-10T02:28:38Z",
+      "service": "game-session",
+      "level": "WARN",
+      "message": "container game-session-7f9c restarted: OOMKilled (limit 1Gi)"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3500,
+     "output_tokens": 864,
+     "cost_usd": 0.000782,
+     "latency_s": 5.15,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

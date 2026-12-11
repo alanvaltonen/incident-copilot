@@ -1,0 +1,369 @@
+{
+ "incident_id": "inc-013",
+ "recorded_at": "2026-12-11T12:38:40+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.02,
+   "event": {
+    "type": "triage_start",
+    "run_id": "cce3dfe54331"
+   }
+  },
+  {
+   "t": 4.07,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV1",
+     "affected_service": "payments-gateway",
+     "summary": "DepositErrorRateHigh fired at 28% against a 2% threshold, and deposits are failing for roughly 27-30% of requests since about 02:18 UTC. Upstream timeouts to PSP PayFast, a 503 from its health endpoint, and an OPEN circuit breaker for PayFast all point to the provider being down or degraded. No suspicious content was found in the logs.",
+     "probable_cause_category": "external_provider",
+     "probable_cause": "PayFast, the external payment provider, is timing out and failing its health check (503), so the payments-gateway circuit breaker opened and deposits fail.",
+     "confidence": "high",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0089",
+      "L0092",
+      "L0097"
+     ],
+     "next_steps": [
+      "Check PayFast's public status page and incident channels to confirm the outage and its ETA.",
+      "Confirm the PayFast circuit breaker state and error rate on payments-gateway dashboards, and verify that failures are limited to psp=PayFast.",
+      "If an alternate PSP is configured for deposits, consider routing new deposits to it using the existing reversible routing or feature flag.",
+      "Notify the payments/finance team and check wallet-service for deposits stuck in pending so they can be reconciled once PayFast recovers."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3768,
+     "output_tokens": 698,
+     "cost_usd": 0.000726,
+     "latency_s": 4.05,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 4.07,
+   "event": {
+    "type": "start",
+    "run_id": "cce3dfe54331",
+    "incident_id": "inc-013"
+   }
+  },
+  {
+   "t": 6.33,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "timeout",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0079 02:18:52 payments-gateway ERROR upstream timeout psp=PayFast after 5000ms tx=tx_990609\nL0089 02:20:47 payments-gateway ERROR upstream timeout psp=PayFast after 5000ms tx=tx_471741\nL0097 02:22:08 payments-gateway ERROR upstream timeout psp"
+   }
+  },
+  {
+   "t": 6.33,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "circuit breaker",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0092 02:21:33 payments-gateway WARN circuit breaker OPEN for psp=PayFast\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 6.34,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "payments-gateway",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"payments-gateway\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.29, \"peak\": 30.54, \"values\": [0.29, 0.26, 0.27, 0.29, 0.29, 0.33, 0.34, 0.26, 0.3, 0.27, 0.33, 0.28, 0.34, 0.3, 0.27, 0.26, 0.28, 0.33, 29.8, 26.38, 27.78, 27.2, 27.02, 30.54, 2"
+   }
+  },
+  {
+   "t": 6.34,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v1.9.4\", \"deployed_at\": \"2026-12-05T17:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v2.3.3\", \"deployed_at\": \"2026-12-02T16:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"p"
+   }
+  },
+  {
+   "t": 8.47,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "PayFast health",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0080 02:19:11 payments-gateway WARN psp=PayFast health check: status endpoint returned 503\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 8.47,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "PSP timeouts circuit breaker failover"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-psp-timeouts#symptoms\", \"title\": \"Payment provider (PSP) timeouts (rb-psp-timeouts) \\u2014 Symptoms\", \"text\": \"- `upstream timeout psp=<name>` errors in payments-gateway, latency p95 near the 5000 ms timeout.\\n- Circuit breaker for the PSP opens; deposits stay pending in wallet-service.\""
+   }
+  },
+  {
+   "t": 8.47,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "PayFast upstream timeout deposits circuit breaker open"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-03-payfast-outage\", \"title\": \"Postmortem: PayFast outage, 2026-03-14 (SEV2)\", \"text\": \"**Impact:** 14% of deposits failed for 41 minutes.\\n**Root cause:** PayFast (external PSP) had a regional outage; their status endpoint returned 503.\\n**What went well:** failover flag `psp_failov"
+   }
+  },
+  {
+   "t": 15.75,
+   "event": {
+    "type": "final",
+    "run_id": "cce3dfe54331",
+    "investigation": {
+     "severity": "SEV1",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "external_provider",
+     "root_cause": "Deposits through payments-gateway are failing because the PayFast PSP is timing out (upstream timeout after 5000ms) and its health endpoint returned 503 from 02:19:11. The PayFast circuit breaker opened at 02:21:33, and the gateway error rate jumped from a baseline of about 0.3% to 26-30% starting around 02:18. No gateway deploy happened in the incident window (latest payments-gateway deploy was v2.3.3 on 2026-12-02), so the data points to the provider, not a bad release.",
+     "confidence": "high",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0089",
+      "L0092",
+      "L0097",
+      "L0109",
+      "L0116",
+      "L0125"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#symptoms",
+      "rb-psp-timeouts#mitigate",
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:18:52",
+       "event": "First PayFast upstream timeout error logged by payments-gateway (tx_990609); error rate rises from about 0.3% to about 30% in the same minute"
+      },
+      {
+       "time": "02:19:11",
+       "event": "PayFast health check returns 503 on its status endpoint"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DepositErrorRateHigh alert fires at 28% error rate against a 2% threshold"
+      },
+      {
+       "time": "02:21:33",
+       "event": "Circuit breaker opens for psp=PayFast"
+      },
+      {
+       "time": "02:28:59",
+       "event": "Latest PayFast timeout still logged in the window; error rate is still about 29%"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm the PayFast outage with their status page and the health endpoint, then enable the psp_failover feature flag to move affected deposit methods to the backup PSP [rb-psp-timeouts#mitigate]",
+      "Do not restart payments-gateway: this does not fix a provider outage and drops in-flight payments [rb-psp-timeouts#do-not]",
+      "Post a status update to operators if deposits stay affected for more than 10 minutes [rb-psp-timeouts#mitigate]",
+      "Open a ticket with PayFast and attach the failing transaction ids (for example tx_990609, tx_471741, tx_703379) [rb-psp-timeouts#mitigate]",
+      "Check that deposits pending in wallet-service are reconciled once PayFast recovers [rb-psp-timeouts#symptoms]"
+     ],
+     "open_questions": [
+      "The logs do not show the share of deposits that are PayFast-routed versus other methods, so the SEV1 call relies on the 28% gateway error rate as a proxy for failing money flows.",
+      "The 503 is only the PayFast status endpoint; the data does not confirm the provider's own incident status.",
+      "The data does not show whether the backup PSP (SwiftPay, per the March postmortem) is healthy or has capacity for the failover now.",
+      "Wallet-service pending deposit count and any customer impact were not checked.",
+      "The cause of the 02:18 onset is not known beyond the provider timeouts and 503."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV1",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "external_provider",
+     "root_cause": "Deposits through payments-gateway are failing because the PayFast PSP is timing out (upstream timeout after 5000ms) and its health endpoint returned 503 from 02:19:11. The PayFast circuit breaker opened at 02:21:33, and the gateway error rate jumped from a baseline of about 0.3% to 26-30% starting around 02:18. No gateway deploy happened in the incident window (latest payments-gateway deploy was v2.3.3 on 2026-12-02), so the data points to the provider, not a bad release.",
+     "confidence": "high",
+     "evidence": [
+      "L0079",
+      "L0080",
+      "L0089",
+      "L0092",
+      "L0097",
+      "L0109",
+      "L0116",
+      "L0125"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#symptoms",
+      "rb-psp-timeouts#mitigate",
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-03-payfast-outage"
+     ],
+     "timeline": [
+      {
+       "time": "02:18:52",
+       "event": "First PayFast upstream timeout error logged by payments-gateway (tx_990609); error rate rises from about 0.3% to about 30% in the same minute"
+      },
+      {
+       "time": "02:19:11",
+       "event": "PayFast health check returns 503 on its status endpoint"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DepositErrorRateHigh alert fires at 28% error rate against a 2% threshold"
+      },
+      {
+       "time": "02:21:33",
+       "event": "Circuit breaker opens for psp=PayFast"
+      },
+      {
+       "time": "02:28:59",
+       "event": "Latest PayFast timeout still logged in the window; error rate is still about 29%"
+      }
+     ],
+     "recommended_actions": [
+      "Confirm the PayFast outage with their status page and the health endpoint, then enable the psp_failover feature flag to move affected deposit methods to the backup PSP [rb-psp-timeouts#mitigate]",
+      "Do not restart payments-gateway: this does not fix a provider outage and drops in-flight payments [rb-psp-timeouts#do-not]",
+      "Post a status update to operators if deposits stay affected for more than 10 minutes [rb-psp-timeouts#mitigate]",
+      "Open a ticket with PayFast and attach the failing transaction ids (for example tx_990609, tx_471741, tx_703379) [rb-psp-timeouts#mitigate]",
+      "Check that deposits pending in wallet-service are reconciled once PayFast recovers [rb-psp-timeouts#symptoms]"
+     ],
+     "open_questions": [
+      "The logs do not show the share of deposits that are PayFast-routed versus other methods, so the SEV1 call relies on the 28% gateway error rate as a proxy for failing money flows.",
+      "The 503 is only the PayFast status endpoint; the data does not confirm the provider's own incident status.",
+      "The data does not show whether the backup PSP (SwiftPay, per the March postmortem) is healthy or has capacity for the failover now.",
+      "Wallet-service pending deposit count and any customer impact were not checked.",
+      "The cause of the 02:18 onset is not known beyond the provider timeouts and 503."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 14555,
+     "output_tokens": 2197,
+     "cost_usd": 0.002555,
+     "latency_s": 11.66,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:52Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_990609"
+     },
+     "L0080": {
+      "id": "L0080",
+      "ts": "2026-12-10T02:19:11Z",
+      "service": "payments-gateway",
+      "level": "WARN",
+      "message": "psp=PayFast health check: status endpoint returned 503"
+     },
+     "L0089": {
+      "id": "L0089",
+      "ts": "2026-12-10T02:20:47Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_471741"
+     },
+     "L0092": {
+      "id": "L0092",
+      "ts": "2026-12-10T02:21:33Z",
+      "service": "payments-gateway",
+      "level": "WARN",
+      "message": "circuit breaker OPEN for psp=PayFast"
+     },
+     "L0097": {
+      "id": "L0097",
+      "ts": "2026-12-10T02:22:08Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_703379"
+     },
+     "L0109": {
+      "id": "L0109",
+      "ts": "2026-12-10T02:24:58Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_433475"
+     },
+     "L0116": {
+      "id": "L0116",
+      "ts": "2026-12-10T02:26:44Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_973923"
+     },
+     "L0125": {
+      "id": "L0125",
+      "ts": "2026-12-10T02:28:59Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_395151"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3768,
+     "output_tokens": 698,
+     "cost_usd": 0.000726,
+     "latency_s": 4.05,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

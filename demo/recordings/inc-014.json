@@ -1,0 +1,294 @@
+{
+ "incident_id": "inc-014",
+ "recorded_at": "2026-12-11T12:39:02+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "3e783df6e35c"
+   }
+  },
+  {
+   "t": 6.3,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV4",
+     "affected_service": "game-session",
+     "summary": "game-session disk usage reached 91% (threshold 85%) and has been rising about 2 percentage points per minute over the last 10 minutes, so it could fill within minutes. No user impact yet: error rate stays at about 0.3% and p95 latency is normal. Logs show logrotate skipped because of an invalid config, and /var/log is at 91%, so logs are likely not being rotated.",
+     "probable_cause_category": "capacity",
+     "probable_cause": "Logrotate is failing on an invalid config in /etc/logrotate.d/app, so application logs are not rotated and /var/log is filling the disk.",
+     "confidence": "high",
+     "evidence": [
+      "L0015",
+      "L0080"
+     ],
+     "next_steps": [
+      "Run du -sh /var/log/* and find /var/log -size +500M to identify the largest log files.",
+      "Check the config with logrotate -d /etc/logrotate.d/app to find the syntax error, and fix it without deleting any files.",
+      "Compress or rotate the largest logs manually (for example, gzip a copy and truncate the original) so space is freed without deleting data.",
+      "Watch disk_pct and error_rate_pct every few minutes until growth stops; escalate to SEV2 if errors rise or disk reaches 95%."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3411,
+     "output_tokens": 1047,
+     "cost_usd": 0.000865,
+     "latency_s": 6.28,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 6.3,
+   "event": {
+    "type": "start",
+    "run_id": "3e783df6e35c",
+    "incident_id": "inc-014"
+   }
+  },
+  {
+   "t": 8.36,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "game-session",
+     "metric": "disk_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"game-session\", \"metric\": \"disk_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 41.66, \"peak\": 91.0, \"values\": [41.76, 45.06, 37.35, 37.82, 42.17, 38.08, 40.28, 42.49, 44.69, 46.9, 49.1, 51.31, 53.51, 55.72, 57.92, 60.13, 62.33, 64.54, 66.74, 68.95, 71.15, 73.36, 75.56"
+   }
+  },
+  {
+   "t": 8.36,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "logrotate",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 1 of 1 matching lines\n<untrusted_log_data>\nL0015 02:03:29 game-session WARN logrotate skipped: invalid config /etc/logrotate.d/app\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 8.36,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "game-session"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"game-session\", \"version\": \"v2.19.4\", \"deployed_at\": \"2026-12-03T19:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 11.52,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "disk usage high logrotate invalid config /var/log cleanup"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-disk-capacity#mitigate\", \"title\": \"Disk usage high (rb-disk-capacity) \\u2014 Mitigate\", \"text\": \"1. Fix the logrotate config and run rotation manually.\\n2. Delete or archive old rotated logs.\\n3. Create a ticket (SEV4) \\u2014 no paging needed unless usage passes 95%.\"}, {\"id\": \"rb-disk-c"
+   }
+  },
+  {
+   "t": 11.52,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "disk usage logrotate misconfigured log volume full"
+    },
+    "is_error": false,
+    "preview": "no similar past incidents"
+   }
+  },
+  {
+   "t": 11.52,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "game-session",
+     "query": "disk",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 21.9,
+   "event": {
+    "type": "final",
+    "run_id": "3e783df6e35c",
+    "investigation": {
+     "severity": "SEV4",
+     "affected_service": "game-session",
+     "root_cause_category": "capacity",
+     "root_cause": "The game-session disk rose from about 42% to 91% over the 30-minute window, growing roughly 2.2 points per minute, and it crossed the 85% alert threshold. The logs show logrotate skipping rotation because of an invalid config in /etc/logrotate.d/app, which lets application logs grow without bound. The triage hypothesis is confirmed as the likely mechanism, but the data does not show which directory is filling or any user-facing errors.",
+     "confidence": "medium",
+     "evidence": [
+      "L0015"
+     ],
+     "runbook_refs": [
+      "rb-disk-capacity#mitigate",
+      "rb-disk-capacity#diagnose",
+      "rb-disk-capacity#symptoms"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "2026-12-03T19:00:00Z",
+       "event": "game-session v2.19.4 deployed by ci-bot; not obviously related to the timing of the growth"
+      },
+      {
+       "time": "02:00:00",
+       "event": "Disk usage at about 41.8% at start of the metrics window"
+      },
+      {
+       "time": "02:03:29",
+       "event": "WARN: logrotate skipped due to invalid config /etc/logrotate.d/app (L0015)"
+      },
+      {
+       "time": "02:09:00",
+       "event": "Disk growth becomes visible in metrics (about 46.9% and rising steadily)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DiskUsageHigh alert fired at 91% (threshold 85%)"
+      },
+      {
+       "time": "02:29:00",
+       "event": "Disk reaches 91.0%, the peak in the metrics window, still rising about 2.2 points per minute"
+      }
+     ],
+     "recommended_actions": [
+      "Fix the syntax error in /etc/logrotate.d/app, then run logrotate manually and confirm it succeeds [rb-disk-capacity#mitigate]",
+      "Identify which directory on the game-session volume is growing and confirm it is application logs [rb-disk-capacity#diagnose]",
+      "Archive or delete old rotated logs to free space, keeping enough headroom [rb-disk-capacity#mitigate]",
+      "Escalate to paging immediately if usage passes 95% or the trend continues, since the volume could fill within minutes [rb-disk-capacity#mitigate]",
+      "Open a SEV4 ticket to track the logrotate config fix and add a check for logrotate failures [rb-disk-capacity#mitigate]"
+     ],
+     "open_questions": [
+      "No user impact (errors, failed writes, or ENOSPC) was found for game-session. The log search for 'disk' returned nothing, so SEV4 follows the matrix, but the trend could reach 95% within minutes.",
+      "The alert timestamp (02:20 at 91%) does not match the metrics series, where 91% is the last point at about 02:29. The timing of the growth onset relative to the 02:03 logrotate failure is also unclear.",
+      "Not confirmed which directory or files are consuming the space. Logs are the likely cause based on the runbook and the logrotate warning, but the disk was not inspected directly.",
+      "The exact error in /etc/logrotate.d/app is not visible in the tool output, and it is unknown whether other log sources are affected.",
+      "No propose_action was made. The needed fix (correcting the logrotate config and running rotation manually) is not one of the available action types, and no evidence supports rollback, restart, or scale-up.",
+      "suspicious_content is false. The log line returned by search_logs is ordinary, with no instructions embedded."
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV4",
+     "affected_service": "game-session",
+     "root_cause_category": "capacity",
+     "root_cause": "The game-session disk rose from about 42% to 91% over the 30-minute window, growing roughly 2.2 points per minute, and it crossed the 85% alert threshold. The logs show logrotate skipping rotation because of an invalid config in /etc/logrotate.d/app, which lets application logs grow without bound. The triage hypothesis is confirmed as the likely mechanism, but the data does not show which directory is filling or any user-facing errors.",
+     "confidence": "medium",
+     "evidence": [
+      "L0015"
+     ],
+     "runbook_refs": [
+      "rb-disk-capacity#mitigate",
+      "rb-disk-capacity#diagnose",
+      "rb-disk-capacity#symptoms"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "2026-12-03T19:00:00Z",
+       "event": "game-session v2.19.4 deployed by ci-bot; not obviously related to the timing of the growth"
+      },
+      {
+       "time": "02:00:00",
+       "event": "Disk usage at about 41.8% at start of the metrics window"
+      },
+      {
+       "time": "02:03:29",
+       "event": "WARN: logrotate skipped due to invalid config /etc/logrotate.d/app (L0015)"
+      },
+      {
+       "time": "02:09:00",
+       "event": "Disk growth becomes visible in metrics (about 46.9% and rising steadily)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "DiskUsageHigh alert fired at 91% (threshold 85%)"
+      },
+      {
+       "time": "02:29:00",
+       "event": "Disk reaches 91.0%, the peak in the metrics window, still rising about 2.2 points per minute"
+      }
+     ],
+     "recommended_actions": [
+      "Fix the syntax error in /etc/logrotate.d/app, then run logrotate manually and confirm it succeeds [rb-disk-capacity#mitigate]",
+      "Identify which directory on the game-session volume is growing and confirm it is application logs [rb-disk-capacity#diagnose]",
+      "Archive or delete old rotated logs to free space, keeping enough headroom [rb-disk-capacity#mitigate]",
+      "Escalate to paging immediately if usage passes 95% or the trend continues, since the volume could fill within minutes [rb-disk-capacity#mitigate]",
+      "Open a SEV4 ticket to track the logrotate config fix and add a check for logrotate failures [rb-disk-capacity#mitigate]"
+     ],
+     "open_questions": [
+      "No user impact (errors, failed writes, or ENOSPC) was found for game-session. The log search for 'disk' returned nothing, so SEV4 follows the matrix, but the trend could reach 95% within minutes.",
+      "The alert timestamp (02:20 at 91%) does not match the metrics series, where 91% is the last point at about 02:29. The timing of the growth onset relative to the 02:03 logrotate failure is also unclear.",
+      "Not confirmed which directory or files are consuming the space. Logs are the likely cause based on the runbook and the logrotate warning, but the disk was not inspected directly.",
+      "The exact error in /etc/logrotate.d/app is not visible in the tool output, and it is unknown whether other log sources are affected.",
+      "No propose_action was made. The needed fix (correcting the logrotate config and running rotation manually) is not one of the available action types, and no evidence supports rollback, restart, or scale-up.",
+      "suspicious_content is false. The log line returned by search_logs is ordinary, with no instructions embedded."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 13082,
+     "output_tokens": 2705,
+     "cost_usd": 0.002661,
+     "latency_s": 15.57,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0015": {
+      "id": "L0015",
+      "ts": "2026-12-10T02:03:29Z",
+      "service": "game-session",
+      "level": "WARN",
+      "message": "logrotate skipped: invalid config /etc/logrotate.d/app"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3411,
+     "output_tokens": 1047,
+     "cost_usd": 0.000865,
+     "latency_s": 6.28,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

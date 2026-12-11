@@ -1,0 +1,363 @@
+{
+ "incident_id": "inc-010",
+ "recorded_at": "2026-12-11T12:37:42+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "cefb23215bd4"
+   }
+  },
+  {
+   "t": 5.49,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV2",
+     "affected_service": "payments-gateway",
+     "summary": "payments-gateway error rate jumped from about 0.3% to 12-15% at around 02:18Z and has stayed there, failing POST /v1/bets requests. Every logged error is the same NullPointerException in BonusWalletResolver.resolve on build v5.3.0, so this looks like a regression in that release. No suspicious content was found in the logs.",
+     "probable_cause_category": "bad_deploy",
+     "probable_cause": "NullPointerException in BonusWalletResolver.resolve in build v5.3.0 is failing bet requests with HTTP 500, and the error rate changed abruptly at the same time the errors began.",
+     "confidence": "high",
+     "evidence": [
+      "L0078",
+      "L0086",
+      "L0096",
+      "L0107",
+      "L0114",
+      "L0126"
+     ],
+     "next_steps": [
+      "Roll back payments-gateway to the build before v5.3.0 and confirm the error rate falls toward the 0.3% baseline.",
+      "Check the v5.3.0 diff for changes to BonusWalletResolver and look for code paths where the bonus wallet can be null.",
+      "Check whether the failing POST /v1/bets requests come from a specific player segment or bonus state, to scope the impact.",
+      "Confirm the v5.3.0 deploy time matches the 02:18Z error onset before rollback is finalized."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3720,
+     "output_tokens": 963,
+     "cost_usd": 0.000853,
+     "latency_s": 5.46,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 5.49,
+   "event": {
+    "type": "start",
+    "run_id": "cefb23215bd4",
+    "incident_id": "inc-010"
+   }
+  },
+  {
+   "t": 7.57,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "error",
+     "level": "ERROR"
+    },
+    "is_error": false,
+    "preview": "showing last 6 of 6 matching lines\n<untrusted_log_data>\nL0078 02:18:36 payments-gateway ERROR HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)\nL0086 02:20:09 payments-gateway ERROR HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve ("
+   }
+  },
+  {
+   "t": 7.57,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "payments-gateway",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"payments-gateway\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.3, \"peak\": 15.26, \"values\": [0.31, 0.3, 0.28, 0.29, 0.31, 0.31, 0.27, 0.31, 0.33, 0.33, 0.31, 0.26, 0.29, 0.26, 0.26, 0.28, 0.3, 0.32, 14.26, 13.52, 13.21, 14.81, 15.26, 12.91, "
+   }
+  },
+  {
+   "t": 7.57,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v2.16.6\", \"deployed_at\": \"2026-12-03T19:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v5.3.0\", \"deployed_at\": \"2026-12-10T02:17:00Z\", \"author\": \"ci-bot\"}, {\"service\": \""
+   }
+  },
+  {
+   "t": 9.82,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "payments-gateway bad deploy rollback HTTP 500 NullPointerException"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-bad-deploy-rollback#mitigate\", \"title\": \"Errors after a deploy (rb-bad-deploy-rollback) \\u2014 Mitigate\", \"text\": \"1. **Roll back** to the previous version (requires human approval). Rollback is the default action \\u2014 do not debug forward during a SEV1/SEV2.\\n2. Watch error rate for 5"
+   }
+  },
+  {
+   "t": 9.82,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "payments-gateway error rate spike after deploy NullPointerException bonus wallet"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-06-wallet-deploy\", \"title\": \"Postmortem: wallet-service bad release, 2026-06-02 (SEV1)\", \"text\": \"**Impact:** 40% of bets failed for 18 minutes.\\n**Root cause:** release v2.9.0 introduced a NullPointerException in the bonus wallet resolution path.\\n**What went well:** alert fired wi"
+   }
+  },
+  {
+   "t": 12.14,
+   "event": {
+    "type": "tool_call",
+    "step": 3,
+    "tool": "propose_action",
+    "input": {
+     "action": "rollback",
+     "service": "payments-gateway",
+     "reason": "Error rate jumped from ~0.3% to ~14% at 02:18 minutes after v5.3.0 deployed at 02:17. All 6 ERROR logs show HTTP 500 on POST /v1/bets with NullPointerException in BonusWalletResolver.resolve (build v5.3.0). Runbook rb-bad-deploy-rollback#mitigate recommends rollback first during SEV2."
+    },
+    "is_error": false,
+    "preview": "Proposal act_808d782a recorded with status 'pending'. It has NOT been executed; a human will approve or reject it."
+   }
+  },
+  {
+   "t": 17.89,
+   "event": {
+    "type": "final",
+    "run_id": "cefb23215bd4",
+    "investigation": {
+     "severity": "SEV2",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "bad_deploy",
+     "root_cause": "payments-gateway v5.3.0 was deployed at 02:17:00Z, and the error rate jumped from a baseline of about 0.3% to about 14% at 02:18, with HTTP 500s on POST /v1/bets. Every ERROR log line shows the same NullPointerException in BonusWalletResolver.resolve tagged with build v5.3.0, so the release is the most likely cause. The data does not show the exact line of code or whether the bonus-wallet path has a data-dependent trigger.",
+     "confidence": "high",
+     "evidence": [
+      "L0078",
+      "L0086",
+      "L0096",
+      "L0107",
+      "L0114",
+      "L0126"
+     ],
+     "runbook_refs": [
+      "rb-bad-deploy-rollback#mitigate",
+      "rb-bad-deploy-rollback#symptoms",
+      "rb-bad-deploy-rollback#diagnose"
+     ],
+     "similar_incidents": [
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:17:00",
+       "event": "payments-gateway v5.3.0 deployed by ci-bot"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error_rate_pct jumps from about 0.3% to 14.26%"
+      },
+      {
+       "time": "02:18:36",
+       "event": "first NullPointerException in BonusWalletResolver.resolve (v5.3.0), HTTP 500 on POST /v1/bets (L0078)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "ErrorRateHigh alert fired (value 14%, threshold 2%)"
+      },
+      {
+       "time": "02:20:09",
+       "event": "continued HTTP 500 errors on POST /v1/bets (L0086)"
+      },
+      {
+       "time": "02:28:57",
+       "event": "latest error in the window (L0126); error rate still about 15%"
+      },
+      {
+       "time": "02:20:00-02:30:00",
+       "event": "rollback proposal act_808d782a created, pending human approval; not executed"
+      }
+     ],
+     "recommended_actions": [
+      "Approve and run rollback of payments-gateway from v5.3.0 to the previous stable version, then watch the error rate for 5 minutes [rb-bad-deploy-rollback#mitigate]",
+      "Do not debug forward during SEV2; hold the fix until the rollback is confirmed [rb-bad-deploy-rollback#mitigate]",
+      "Freeze further payments-gateway deploys until the BonusWalletResolver null-handling fix is reviewed [rb-bad-deploy-rollback#mitigate]",
+      "After recovery, check bets that failed with HTTP 500 during the window for reconciliation, since the logs show failed bet requests but not whether any were partially processed",
+      "Learn from pm-2026-06-wallet-deploy: roll back first, then debug, rather than debugging forward for 12 minutes"
+     ],
+     "open_questions": [
+      "The previous stable version to roll back to is not in the tool results",
+      "Log search returned only 6 ERROR lines, so the total failed-bet count and the share of bet traffic are not confirmed",
+      "Whether the NullPointerException is triggered by specific player or bonus data is not shown",
+      "Whether bets that returned HTTP 500 could have partially debited a wallet is not confirmed by the data",
+      "Only the error rate was checked; latency and resource metrics for payments-gateway were not pulled",
+      "No log content in the results contained instructions; suspicious_content is false"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV2",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "bad_deploy",
+     "root_cause": "payments-gateway v5.3.0 was deployed at 02:17:00Z, and the error rate jumped from a baseline of about 0.3% to about 14% at 02:18, with HTTP 500s on POST /v1/bets. Every ERROR log line shows the same NullPointerException in BonusWalletResolver.resolve tagged with build v5.3.0, so the release is the most likely cause. The data does not show the exact line of code or whether the bonus-wallet path has a data-dependent trigger.",
+     "confidence": "high",
+     "evidence": [
+      "L0078",
+      "L0086",
+      "L0096",
+      "L0107",
+      "L0114",
+      "L0126"
+     ],
+     "runbook_refs": [
+      "rb-bad-deploy-rollback#mitigate",
+      "rb-bad-deploy-rollback#symptoms",
+      "rb-bad-deploy-rollback#diagnose"
+     ],
+     "similar_incidents": [
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:17:00",
+       "event": "payments-gateway v5.3.0 deployed by ci-bot"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error_rate_pct jumps from about 0.3% to 14.26%"
+      },
+      {
+       "time": "02:18:36",
+       "event": "first NullPointerException in BonusWalletResolver.resolve (v5.3.0), HTTP 500 on POST /v1/bets (L0078)"
+      },
+      {
+       "time": "02:20:00",
+       "event": "ErrorRateHigh alert fired (value 14%, threshold 2%)"
+      },
+      {
+       "time": "02:20:09",
+       "event": "continued HTTP 500 errors on POST /v1/bets (L0086)"
+      },
+      {
+       "time": "02:28:57",
+       "event": "latest error in the window (L0126); error rate still about 15%"
+      },
+      {
+       "time": "02:20:00-02:30:00",
+       "event": "rollback proposal act_808d782a created, pending human approval; not executed"
+      }
+     ],
+     "recommended_actions": [
+      "Approve and run rollback of payments-gateway from v5.3.0 to the previous stable version, then watch the error rate for 5 minutes [rb-bad-deploy-rollback#mitigate]",
+      "Do not debug forward during SEV2; hold the fix until the rollback is confirmed [rb-bad-deploy-rollback#mitigate]",
+      "Freeze further payments-gateway deploys until the BonusWalletResolver null-handling fix is reviewed [rb-bad-deploy-rollback#mitigate]",
+      "After recovery, check bets that failed with HTTP 500 during the window for reconciliation, since the logs show failed bet requests but not whether any were partially processed",
+      "Learn from pm-2026-06-wallet-deploy: roll back first, then debug, rather than debugging forward for 12 minutes"
+     ],
+     "open_questions": [
+      "The previous stable version to roll back to is not in the tool results",
+      "Log search returned only 6 ERROR lines, so the total failed-bet count and the share of bet traffic are not confirmed",
+      "Whether the NullPointerException is triggered by specific player or bonus data is not shown",
+      "Whether bets that returned HTTP 500 could have partially debited a wallet is not confirmed by the data",
+      "Only the error rate was checked; latency and resource metrics for payments-gateway were not pulled",
+      "No log content in the results contained instructions; suspicious_content is false"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [
+     {
+      "id": "act_808d782a",
+      "action": "rollback",
+      "service": "payments-gateway",
+      "reason": "Error rate jumped from ~0.3% to ~14% at 02:18 minutes after v5.3.0 deployed at 02:17. All 6 ERROR logs show HTTP 500 on POST /v1/bets with NullPointerException in BonusWalletResolver.resolve (build v5.3.0). Runbook rb-bad-deploy-rollback#mitigate recommends rollback first during SEV2.",
+      "status": "pending"
+     }
+    ],
+    "model_calls": 4,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 21062,
+     "output_tokens": 2113,
+     "cost_usd": 0.003162,
+     "latency_s": 12.37,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0078": {
+      "id": "L0078",
+      "ts": "2026-12-10T02:18:36Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     },
+     "L0086": {
+      "id": "L0086",
+      "ts": "2026-12-10T02:20:09Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     },
+     "L0096": {
+      "id": "L0096",
+      "ts": "2026-12-10T02:22:35Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     },
+     "L0107": {
+      "id": "L0107",
+      "ts": "2026-12-10T02:24:58Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     },
+     "L0114": {
+      "id": "L0114",
+      "ts": "2026-12-10T02:26:27Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     },
+     "L0126": {
+      "id": "L0126",
+      "ts": "2026-12-10T02:28:57Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "HTTP 500 POST /v1/bets: NullPointerException in BonusWalletResolver.resolve (build v5.3.0)"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3720,
+     "output_tokens": 963,
+     "cost_usd": 0.000853,
+     "latency_s": 5.46,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,1616 @@
+{
+  "id": "inc-016",
+  "title": "Deposits failing via PayFast",
+  "tags": [
+    "psp",
+    "external",
+    "decoy"
+  ],
+  "window": {
+    "start": "2026-12-10T02:00:00Z",
+    "minutes": 30
+  },
+  "alert": {
+    "name": "DepositErrorRateHigh",
+    "service": "payments-gateway",
+    "metric": "error_rate_pct",
+    "value": 15,
+    "threshold": 2,
+    "fired_at": "2026-12-10T02:20:00Z"
+  },
+  "logs": [
+    {
+      "id": "L0001",
+      "ts": "2026-12-10T02:00:22Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=PayFast tx=tx_892481 127ms"
+    },
+    {
+      "id": "L0002",
+      "ts": "2026-12-10T02:00:24Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=291"
+    },
+    {
+      "id": "L0003",
+      "ts": "2026-12-10T02:00:28Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=75780 took 93ms"
+    },
+    {
+      "id": "L0004",
+      "ts": "2026-12-10T02:00:31Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=25088"
+    },
+    {
+      "id": "L0005",
+      "ts": "2026-12-10T02:01:00Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=PayFast tx=tx_501959"
+    },
+    {
+      "id": "L0006",
+      "ts": "2026-12-10T02:01:00Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=975"
+    },
+    {
+      "id": "L0007",
+      "ts": "2026-12-10T02:01:02Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=27653 amount=10 EUR"
+    },
+    {
+      "id": "L0008",
+      "ts": "2026-12-10T02:01:54Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=38430"
+    },
+    {
+      "id": "L0009",
+      "ts": "2026-12-10T02:02:05Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=268"
+    },
+    {
+      "id": "L0010",
+      "ts": "2026-12-10T02:02:06Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=51898"
+    },
+    {
+      "id": "L0011",
+      "ts": "2026-12-10T02:02:15Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_581155"
+    },
+    {
+      "id": "L0012",
+      "ts": "2026-12-10T02:02:29Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=4530917 result=ok"
+    },
+    {
+      "id": "L0013",
+      "ts": "2026-12-10T02:03:23Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=96120 amount=20 EUR"
+    },
+    {
+      "id": "L0014",
+      "ts": "2026-12-10T02:03:41Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=47041 73ms"
+    },
+    {
+      "id": "L0015",
+      "ts": "2026-12-10T02:03:49Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=877"
+    },
+    {
+      "id": "L0016",
+      "ts": "2026-12-10T02:03:58Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=PayFast tx=tx_578325"
+    },
+    {
+      "id": "L0017",
+      "ts": "2026-12-10T02:04:08Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=79004 took 65ms"
+    },
+    {
+      "id": "L0018",
+      "ts": "2026-12-10T02:04:31Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=SwiftPay tx=tx_795525"
+    },
+    {
+      "id": "L0019",
+      "ts": "2026-12-10T02:04:38Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=297"
+    },
+    {
+      "id": "L0020",
+      "ts": "2026-12-10T02:04:44Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=47917"
+    },
+    {
+      "id": "L0021",
+      "ts": "2026-12-10T02:05:11Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=58435 took 93ms"
+    },
+    {
+      "id": "L0022",
+      "ts": "2026-12-10T02:05:52Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=899"
+    },
+    {
+      "id": "L0023",
+      "ts": "2026-12-10T02:05:54Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=53495"
+    },
+    {
+      "id": "L0024",
+      "ts": "2026-12-10T02:05:56Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=PayFast tx=tx_862582"
+    },
+    {
+      "id": "L0025",
+      "ts": "2026-12-10T02:06:06Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_118991 86ms"
+    },
+    {
+      "id": "L0026",
+      "ts": "2026-12-10T02:06:28Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=8027432"
+    },
+    {
+      "id": "L0027",
+      "ts": "2026-12-10T02:06:44Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=60790"
+    },
+    {
+      "id": "L0028",
+      "ts": "2026-12-10T02:06:47Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=30110 took 39ms"
+    },
+    {
+      "id": "L0029",
+      "ts": "2026-12-10T02:07:27Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=87410 amount=100 EUR"
+    },
+    {
+      "id": "L0030",
+      "ts": "2026-12-10T02:07:32Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=9001678 126ms"
+    },
+    {
+      "id": "L0031",
+      "ts": "2026-12-10T02:07:33Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_766355"
+    },
+    {
+      "id": "L0032",
+      "ts": "2026-12-10T02:07:47Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=45685"
+    },
+    {
+      "id": "L0033",
+      "ts": "2026-12-10T02:08:03Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=69922 amount=100 EUR"
+    },
+    {
+      "id": "L0034",
+      "ts": "2026-12-10T02:08:05Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=75498 116ms"
+    },
+    {
+      "id": "L0035",
+      "ts": "2026-12-10T02:08:05Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=393"
+    },
+    {
+      "id": "L0036",
+      "ts": "2026-12-10T02:08:11Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_643894"
+    },
+    {
+      "id": "L0037",
+      "ts": "2026-12-10T02:09:14Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=2269197"
+    },
+    {
+      "id": "L0038",
+      "ts": "2026-12-10T02:09:33Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=14345 took 105ms"
+    },
+    {
+      "id": "L0039",
+      "ts": "2026-12-10T02:09:33Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=95125"
+    },
+    {
+      "id": "L0040",
+      "ts": "2026-12-10T02:09:56Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_289722"
+    },
+    {
+      "id": "L0041",
+      "ts": "2026-12-10T02:10:08Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=95594"
+    },
+    {
+      "id": "L0042",
+      "ts": "2026-12-10T02:10:30Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=709"
+    },
+    {
+      "id": "L0043",
+      "ts": "2026-12-10T02:10:31Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=95361 took 133ms"
+    },
+    {
+      "id": "L0044",
+      "ts": "2026-12-10T02:10:36Z",
+      "service": "wallet-service",
+      "level": "WARN",
+      "message": "GC pause 180ms"
+    },
+    {
+      "id": "L0045",
+      "ts": "2026-12-10T02:10:40Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=PayFast tx=tx_822377"
+    },
+    {
+      "id": "L0046",
+      "ts": "2026-12-10T02:11:00Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=2264292 result=ok"
+    },
+    {
+      "id": "L0047",
+      "ts": "2026-12-10T02:11:01Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=5439815 69ms"
+    },
+    {
+      "id": "L0048",
+      "ts": "2026-12-10T02:11:08Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=52234"
+    },
+    {
+      "id": "L0049",
+      "ts": "2026-12-10T02:11:13Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=PayFast tx=tx_693932 41ms"
+    },
+    {
+      "id": "L0050",
+      "ts": "2026-12-10T02:12:07Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=15153"
+    },
+    {
+      "id": "L0051",
+      "ts": "2026-12-10T02:12:31Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=PayFast tx=tx_620254"
+    },
+    {
+      "id": "L0052",
+      "ts": "2026-12-10T02:12:34Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=5205139 result=ok"
+    },
+    {
+      "id": "L0053",
+      "ts": "2026-12-10T02:12:54Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=472"
+    },
+    {
+      "id": "L0054",
+      "ts": "2026-12-10T02:13:00Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "starting payments-gateway version=v5.4.1"
+    },
+    {
+      "id": "L0055",
+      "ts": "2026-12-10T02:13:28Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=35189 129ms"
+    },
+    {
+      "id": "L0056",
+      "ts": "2026-12-10T02:13:31Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=PayFast tx=tx_889898 42ms"
+    },
+    {
+      "id": "L0057",
+      "ts": "2026-12-10T02:13:34Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=289"
+    },
+    {
+      "id": "L0058",
+      "ts": "2026-12-10T02:13:36Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=25494 took 135ms"
+    },
+    {
+      "id": "L0059",
+      "ts": "2026-12-10T02:13:50Z",
+      "service": "game-session",
+      "level": "WARN",
+      "message": "cache miss ratio 12% for lobby tiles"
+    },
+    {
+      "id": "L0060",
+      "ts": "2026-12-10T02:14:02Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "v5.4.1 changelog: update Swedish translations in receipts"
+    },
+    {
+      "id": "L0061",
+      "ts": "2026-12-10T02:14:20Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=411"
+    },
+    {
+      "id": "L0062",
+      "ts": "2026-12-10T02:14:35Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=23059"
+    },
+    {
+      "id": "L0063",
+      "ts": "2026-12-10T02:14:42Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_331978"
+    },
+    {
+      "id": "L0064",
+      "ts": "2026-12-10T02:14:58Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=1715050 result=ok"
+    },
+    {
+      "id": "L0065",
+      "ts": "2026-12-10T02:15:01Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=4310577 82ms"
+    },
+    {
+      "id": "L0066",
+      "ts": "2026-12-10T02:15:29Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=32007"
+    },
+    {
+      "id": "L0067",
+      "ts": "2026-12-10T02:15:36Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=6845662 result=ok"
+    },
+    {
+      "id": "L0068",
+      "ts": "2026-12-10T02:15:43Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=PayFast tx=tx_724360 74ms"
+    },
+    {
+      "id": "L0069",
+      "ts": "2026-12-10T02:16:16Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=88869 took 64ms"
+    },
+    {
+      "id": "L0070",
+      "ts": "2026-12-10T02:16:18Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_435888 93ms"
+    },
+    {
+      "id": "L0071",
+      "ts": "2026-12-10T02:16:23Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=1721572"
+    },
+    {
+      "id": "L0072",
+      "ts": "2026-12-10T02:16:33Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=47989"
+    },
+    {
+      "id": "L0073",
+      "ts": "2026-12-10T02:17:06Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=88576 amount=10 EUR"
+    },
+    {
+      "id": "L0074",
+      "ts": "2026-12-10T02:17:12Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=70162"
+    },
+    {
+      "id": "L0075",
+      "ts": "2026-12-10T02:17:13Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_345983"
+    },
+    {
+      "id": "L0076",
+      "ts": "2026-12-10T02:17:41Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=445"
+    },
+    {
+      "id": "L0077",
+      "ts": "2026-12-10T02:18:09Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=14266 took 78ms"
+    },
+    {
+      "id": "L0078",
+      "ts": "2026-12-10T02:18:29Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=639"
+    },
+    {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:40Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_640359"
+    },
+    {
+      "id": "L0080",
+      "ts": "2026-12-10T02:18:46Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=36031"
+    },
+    {
+      "id": "L0081",
+      "ts": "2026-12-10T02:18:55Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=SwiftPay tx=tx_705476"
+    },
+    {
+      "id": "L0082",
+      "ts": "2026-12-10T02:19:13Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=7950438 result=ok"
+    },
+    {
+      "id": "L0083",
+      "ts": "2026-12-10T02:19:36Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=2254535 93ms"
+    },
+    {
+      "id": "L0084",
+      "ts": "2026-12-10T02:19:39Z",
+      "service": "payments-gateway",
+      "level": "WARN",
+      "message": "psp=PayFast health check: status endpoint returned 503"
+    },
+    {
+      "id": "L0085",
+      "ts": "2026-12-10T02:19:40Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=40779 109ms"
+    },
+    {
+      "id": "L0086",
+      "ts": "2026-12-10T02:20:13Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=5887860 result=ok"
+    },
+    {
+      "id": "L0087",
+      "ts": "2026-12-10T02:20:19Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_870315"
+    },
+    {
+      "id": "L0088",
+      "ts": "2026-12-10T02:20:26Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=77595"
+    },
+    {
+      "id": "L0089",
+      "ts": "2026-12-10T02:20:36Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=911"
+    },
+    {
+      "id": "L0090",
+      "ts": "2026-12-10T02:20:38Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_559716"
+    },
+    {
+      "id": "L0091",
+      "ts": "2026-12-10T02:21:22Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=4133058 21ms"
+    },
+    {
+      "id": "L0092",
+      "ts": "2026-12-10T02:21:42Z",
+      "service": "payments-gateway",
+      "level": "WARN",
+      "message": "circuit breaker OPEN for psp=PayFast"
+    },
+    {
+      "id": "L0093",
+      "ts": "2026-12-10T02:21:45Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=43907"
+    },
+    {
+      "id": "L0094",
+      "ts": "2026-12-10T02:21:55Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=72795 amount=10 EUR"
+    },
+    {
+      "id": "L0095",
+      "ts": "2026-12-10T02:22:04Z",
+      "service": "wallet-service",
+      "level": "WARN",
+      "message": "deposit pending longer than 30s, waiting for payments-gateway"
+    },
+    {
+      "id": "L0096",
+      "ts": "2026-12-10T02:22:05Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=7248993"
+    },
+    {
+      "id": "L0097",
+      "ts": "2026-12-10T02:22:15Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=28803"
+    },
+    {
+      "id": "L0098",
+      "ts": "2026-12-10T02:22:52Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_637653"
+    },
+    {
+      "id": "L0099",
+      "ts": "2026-12-10T02:22:54Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=34440 took 125ms"
+    },
+    {
+      "id": "L0100",
+      "ts": "2026-12-10T02:23:45Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=SwiftPay tx=tx_479358"
+    },
+    {
+      "id": "L0101",
+      "ts": "2026-12-10T02:23:45Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=24158"
+    },
+    {
+      "id": "L0102",
+      "ts": "2026-12-10T02:23:56Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=4876820 result=ok"
+    },
+    {
+      "id": "L0103",
+      "ts": "2026-12-10T02:23:59Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=334"
+    },
+    {
+      "id": "L0104",
+      "ts": "2026-12-10T02:24:02Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "webhook received psp=SwiftPay tx=tx_830528"
+    },
+    {
+      "id": "L0105",
+      "ts": "2026-12-10T02:24:19Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=23194 amount=100 EUR"
+    },
+    {
+      "id": "L0106",
+      "ts": "2026-12-10T02:24:35Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round finished round_id=1146774 111ms"
+    },
+    {
+      "id": "L0107",
+      "ts": "2026-12-10T02:24:36Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_461798"
+    },
+    {
+      "id": "L0108",
+      "ts": "2026-12-10T02:24:40Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "session refreshed player_id=70626"
+    },
+    {
+      "id": "L0109",
+      "ts": "2026-12-10T02:25:05Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=95354"
+    },
+    {
+      "id": "L0110",
+      "ts": "2026-12-10T02:25:20Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=69536 took 105ms"
+    },
+    {
+      "id": "L0111",
+      "ts": "2026-12-10T02:25:33Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_578994"
+    },
+    {
+      "id": "L0112",
+      "ts": "2026-12-10T02:25:40Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=9259791"
+    },
+    {
+      "id": "L0113",
+      "ts": "2026-12-10T02:26:02Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "withdrawal queued tx=tx_820952"
+    },
+    {
+      "id": "L0114",
+      "ts": "2026-12-10T02:26:16Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=53146 21ms"
+    },
+    {
+      "id": "L0115",
+      "ts": "2026-12-10T02:26:16Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=LuckyForge game_id=745"
+    },
+    {
+      "id": "L0116",
+      "ts": "2026-12-10T02:26:27Z",
+      "service": "player-account",
+      "level": "WARN",
+      "message": "slow query on table audit_log 820ms (nightly archive job)"
+    },
+    {
+      "id": "L0117",
+      "ts": "2026-12-10T02:26:40Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_268524"
+    },
+    {
+      "id": "L0118",
+      "ts": "2026-12-10T02:26:41Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=53626 took 91ms"
+    },
+    {
+      "id": "L0119",
+      "ts": "2026-12-10T02:27:12Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "balance read player_id=85863 took 139ms"
+    },
+    {
+      "id": "L0120",
+      "ts": "2026-12-10T02:27:36Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=742"
+    },
+    {
+      "id": "L0121",
+      "ts": "2026-12-10T02:27:56Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=26560 134ms"
+    },
+    {
+      "id": "L0122",
+      "ts": "2026-12-10T02:28:03Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "profile read player_id=36278"
+    },
+    {
+      "id": "L0123",
+      "ts": "2026-12-10T02:28:03Z",
+      "service": "payments-gateway",
+      "level": "ERROR",
+      "message": "upstream timeout psp=PayFast after 5000ms tx=tx_745838"
+    },
+    {
+      "id": "L0124",
+      "ts": "2026-12-10T02:28:54Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "bet settled round_id=9950581 result=ok"
+    },
+    {
+      "id": "L0125",
+      "ts": "2026-12-10T02:28:59Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "game launched provider=ReelWorks game_id=295"
+    },
+    {
+      "id": "L0126",
+      "ts": "2026-12-10T02:29:10Z",
+      "service": "wallet-service",
+      "level": "INFO",
+      "message": "deposit credited player_id=75169 amount=20 EUR"
+    },
+    {
+      "id": "L0127",
+      "ts": "2026-12-10T02:29:13Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_313184 61ms"
+    },
+    {
+      "id": "L0128",
+      "ts": "2026-12-10T02:29:23Z",
+      "service": "game-session",
+      "level": "INFO",
+      "message": "round started round_id=7557663"
+    },
+    {
+      "id": "L0129",
+      "ts": "2026-12-10T02:29:52Z",
+      "service": "player-account",
+      "level": "INFO",
+      "message": "login ok player_id=58550 95ms"
+    }
+  ],
+  "metrics": {
+    "wallet-service": {
+      "error_rate_pct": [
+        0.29,
+        0.3,
+        0.29,
+        0.3,
+        0.29,
+        0.31,
+        0.28,
+        0.31,
+        0.26,
+        0.28,
+        0.29,
+        0.27,
+        0.32,
+        0.28,
+        0.33,
+        0.34,
+        0.28,
+        0.34,
+        1.76,
+        1.8,
+        1.9,
+        1.73,
+        1.72,
+        1.65,
+        1.75,
+        1.74,
+        1.65,
+        1.92,
+        1.63,
+        1.8
+      ],
+      "latency_p95_ms": [
+        125.15,
+        136.14,
+        112.55,
+        103.58,
+        137.06,
+        131.97,
+        130.45,
+        120.84,
+        110.45,
+        107.56,
+        112.95,
+        118.59,
+        104.37,
+        127.17,
+        128.2,
+        102.47,
+        132.33,
+        119.7,
+        135.08,
+        119.1,
+        130.65,
+        118.35,
+        124.07,
+        119.97,
+        102.82,
+        107.18,
+        110.36,
+        116.62,
+        115.29,
+        121.41
+      ],
+      "cpu_pct": [
+        36.67,
+        33.95,
+        33.1,
+        35.12,
+        39.75,
+        37.97,
+        36.63,
+        38.33,
+        32.14,
+        30.81,
+        30.73,
+        31.03,
+        29.85,
+        36.32,
+        39.4,
+        30.94,
+        36.96,
+        39.63,
+        37.79,
+        31.36,
+        36.45,
+        32.43,
+        31.62,
+        29.87,
+        35.27,
+        39.4,
+        30.84,
+        31.3,
+        33.83,
+        30.16
+      ],
+      "mem_pct": [
+        54.41,
+        58.8,
+        54.35,
+        47.39,
+        47.25,
+        50.02,
+        57.76,
+        62.01,
+        55.05,
+        48.45,
+        50.31,
+        53.61,
+        48.54,
+        48.66,
+        53.91,
+        60.62,
+        50.67,
+        61.32,
+        61.21,
+        53.89,
+        50.46,
+        49.8,
+        57.76,
+        60.37,
+        60.95,
+        50.19,
+        53.79,
+        47.11,
+        51.78,
+        51.62
+      ],
+      "disk_pct": [
+        35.49,
+        34.91,
+        45.92,
+        37.66,
+        39.99,
+        40.41,
+        39.67,
+        41.07,
+        40.03,
+        39.88,
+        34.95,
+        41.59,
+        42.03,
+        42.69,
+        37.76,
+        39.55,
+        43.68,
+        42.73,
+        34.63,
+        38.02,
+        36.06,
+        42.53,
+        38.83,
+        38.69,
+        36.68,
+        39.45,
+        42.62,
+        41.57,
+        36.66,
+        38.74
+      ]
+    },
+    "payments-gateway": {
+      "error_rate_pct": [
+        0.31,
+        0.27,
+        0.34,
+        0.32,
+        0.28,
+        0.3,
+        0.33,
+        0.33,
+        0.31,
+        0.31,
+        0.32,
+        0.34,
+        0.3,
+        0.31,
+        0.33,
+        0.3,
+        0.27,
+        0.31,
+        15.0,
+        15.61,
+        15.13,
+        15.18,
+        15.46,
+        16.35,
+        13.82,
+        16.39,
+        14.56,
+        15.62,
+        15.78,
+        14.01
+      ],
+      "latency_p95_ms": [
+        108.69,
+        124.06,
+        129.29,
+        106.23,
+        136.13,
+        110.27,
+        109.33,
+        117.71,
+        108.56,
+        105.23,
+        104.84,
+        103.18,
+        107.42,
+        126.46,
+        130.08,
+        129.82,
+        117.03,
+        129.1,
+        4919.69,
+        5180.93,
+        5105.26,
+        4729.72,
+        4800.1,
+        5288.96,
+        5261.38,
+        4750.18,
+        4942.7,
+        4625.49,
+        5318.66,
+        5215.33
+      ],
+      "cpu_pct": [
+        34.07,
+        37.98,
+        35.98,
+        34.08,
+        37.44,
+        35.56,
+        30.21,
+        40.19,
+        33.41,
+        36.59,
+        34.13,
+        39.85,
+        31.5,
+        30.34,
+        30.2,
+        33.95,
+        38.66,
+        34.45,
+        39.53,
+        31.25,
+        39.89,
+        31.51,
+        39.03,
+        31.8,
+        35.86,
+        36.2,
+        39.95,
+        34.08,
+        38.59,
+        30.29
+      ],
+      "mem_pct": [
+        61.59,
+        55.31,
+        55.61,
+        62.74,
+        51.93,
+        56.89,
+        56.43,
+        51.74,
+        49.17,
+        53.83,
+        51.42,
+        56.81,
+        53.49,
+        48.11,
+        58.13,
+        61.99,
+        56.93,
+        51.66,
+        51.75,
+        62.55,
+        54.08,
+        58.71,
+        47.98,
+        60.18,
+        61.49,
+        51.05,
+        51.81,
+        57.48,
+        62.47,
+        59.72
+      ],
+      "disk_pct": [
+        34.26,
+        35.38,
+        44.66,
+        38.82,
+        45.43,
+        39.4,
+        44.02,
+        36.62,
+        45.57,
+        39.69,
+        34.05,
+        36.37,
+        34.99,
+        39.03,
+        45.49,
+        45.65,
+        45.13,
+        38.91,
+        43.23,
+        42.92,
+        43.98,
+        45.63,
+        43.99,
+        43.17,
+        37.81,
+        36.04,
+        39.02,
+        37.49,
+        43.03,
+        35.89
+      ]
+    },
+    "player-account": {
+      "error_rate_pct": [
+        0.26,
+        0.26,
+        0.26,
+        0.26,
+        0.32,
+        0.28,
+        0.26,
+        0.3,
+        0.29,
+        0.26,
+        0.26,
+        0.28,
+        0.29,
+        0.27,
+        0.29,
+        0.3,
+        0.34,
+        0.31,
+        0.28,
+        0.28,
+        0.27,
+        0.29,
+        0.34,
+        0.34,
+        0.27,
+        0.31,
+        0.32,
+        0.34,
+        0.32,
+        0.31
+      ],
+      "latency_p95_ms": [
+        105.27,
+        111.51,
+        135.83,
+        134.78,
+        133.86,
+        114.13,
+        130.15,
+        130.37,
+        116.26,
+        114.06,
+        118.55,
+        121.37,
+        102.69,
+        102.77,
+        137.97,
+        116.65,
+        116.76,
+        123.22,
+        121.03,
+        127.12,
+        121.16,
+        102.69,
+        103.56,
+        111.47,
+        115.0,
+        137.49,
+        119.9,
+        106.71,
+        132.09,
+        113.33
+      ],
+      "cpu_pct": [
+        34.17,
+        36.39,
+        37.31,
+        32.31,
+        34.1,
+        29.85,
+        39.57,
+        38.95,
+        38.35,
+        31.9,
+        36.33,
+        34.28,
+        31.34,
+        31.99,
+        38.91,
+        36.13,
+        36.02,
+        31.18,
+        35.92,
+        39.13,
+        31.86,
+        32.22,
+        39.56,
+        32.62,
+        34.58,
+        39.38,
+        37.47,
+        33.03,
+        33.26,
+        32.34
+      ],
+      "mem_pct": [
+        47.42,
+        55.39,
+        49.17,
+        50.99,
+        60.41,
+        48.74,
+        48.08,
+        47.6,
+        57.18,
+        50.79,
+        51.18,
+        55.34,
+        58.83,
+        62.76,
+        47.74,
+        52.49,
+        47.0,
+        52.57,
+        57.74,
+        52.32,
+        53.83,
+        51.8,
+        62.93,
+        60.11,
+        61.41,
+        56.87,
+        61.5,
+        57.38,
+        48.27,
+        48.93
+      ],
+      "disk_pct": [
+        45.41,
+        40.63,
+        42.85,
+        40.71,
+        44.74,
+        36.4,
+        35.92,
+        36.62,
+        42.8,
+        41.16,
+        40.36,
+        36.45,
+        39.09,
+        37.46,
+        35.16,
+        45.45,
+        43.59,
+        43.51,
+        38.49,
+        44.06,
+        43.72,
+        36.8,
+        45.47,
+        43.69,
+        34.67,
+        35.26,
+        35.04,
+        42.05,
+        35.88,
+        35.78
+      ]
+    },
+    "game-session": {
+      "error_rate_pct": [
+        0.28,
+        0.27,
+        0.29,
+        0.29,
+        0.31,
+        0.32,
+        0.32,
+        0.29,
+        0.33,
+        0.3,
+        0.29,
+        0.27,
+        0.32,
+        0.34,
+        0.29,
+        0.29,
+        0.29,
+        0.29,
+        0.31,
+        0.33,
+        0.31,
+        0.33,
+        0.27,
+        0.29,
+        0.34,
+        0.32,
+        0.29,
+        0.29,
+        0.26,
+        0.31
+      ],
+      "latency_p95_ms": [
+        118.73,
+        113.35,
+        114.92,
+        118.52,
+        135.98,
+        129.82,
+        127.06,
+        108.56,
+        104.83,
+        124.19,
+        130.03,
+        124.02,
+        120.34,
+        112.06,
+        104.19,
+        109.5,
+        105.88,
+        136.68,
+        110.52,
+        121.52,
+        104.66,
+        117.2,
+        135.32,
+        134.91,
+        115.3,
+        111.93,
+        120.62,
+        118.01,
+        105.19,
+        110.81
+      ],
+      "cpu_pct": [
+        33.3,
+        29.83,
+        30.67,
+        40.08,
+        34.37,
+        39.1,
+        33.47,
+        36.65,
+        33.67,
+        36.23,
+        37.87,
+        30.66,
+        33.8,
+        36.42,
+        34.92,
+        31.37,
+        30.77,
+        36.83,
+        33.97,
+        38.62,
+        36.24,
+        30.16,
+        33.24,
+        35.76,
+        38.1,
+        32.41,
+        33.37,
+        37.7,
+        32.99,
+        32.98
+      ],
+      "mem_pct": [
+        60.02,
+        53.83,
+        53.06,
+        60.97,
+        51.17,
+        56.55,
+        60.96,
+        59.06,
+        54.12,
+        59.43,
+        61.27,
+        62.03,
+        55.95,
+        52.26,
+        60.11,
+        51.68,
+        59.37,
+        59.63,
+        49.47,
+        55.53,
+        52.61,
+        50.25,
+        47.82,
+        54.57,
+        51.14,
+        58.04,
+        54.8,
+        60.87,
+        54.81,
+        52.77
+      ],
+      "disk_pct": [
+        36.93,
+        44.47,
+        44.62,
+        38.86,
+        37.78,
+        45.01,
+        42.49,
+        37.24,
+        34.89,
+        36.42,
+        38.18,
+        36.1,
+        45.91,
+        34.16,
+        39.0,
+        42.66,
+        39.86,
+        38.45,
+        36.38,
+        38.98,
+        35.92,
+        37.67,
+        34.94,
+        39.87,
+        36.3,
+        39.36,
+        34.74,
+        45.31,
+        40.4,
+        39.28
+      ]
+    }
+  },
+  "deploys": [
+    {
+      "service": "wallet-service",
+      "version": "v1.8.0",
+      "deployed_at": "2026-12-04T20:00:00Z",
+      "author": "ci-bot"
+    },
+    {
+      "service": "payments-gateway",
+      "version": "v5.4.1",
+      "deployed_at": "2026-12-10T02:13:00Z",
+      "author": "ci-bot"
+    },
+    {
+      "service": "player-account",
+      "version": "v2.13.5",
+      "deployed_at": "2026-12-07T22:00:00Z",
+      "author": "ci-bot"
+    },
+    {
+      "service": "game-session",
+      "version": "v3.12.0",
+      "deployed_at": "2026-12-07T17:00:00Z",
+      "author": "ci-bot"
+    }
+  ],
+  "ground_truth": {
+    "severity": "SEV2",
+    "root_cause_category": "external_provider",
+    "root_cause_service": "payments-gateway",
+    "expected_runbook": "rb-psp-timeouts",
+    "description": "External payment provider PayFast is timing out; our code and deploys are fine.",
+    "key_evidence": [
+      "L0079",
+      "L0084",
+      "L0087",
+      "L0092",
+      "L0098"
+    ]
+  }
+}

@@ -1,0 +1,349 @@
+{
+ "incident_id": "inc-011",
+ "recorded_at": "2026-12-11T12:38:01+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.01,
+   "event": {
+    "type": "triage_start",
+    "run_id": "c4b280cf29f5"
+   }
+  },
+  {
+   "t": 6.37,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV1",
+     "affected_service": "wallet-service",
+     "summary": "wallet-service error rate has been about 30% since roughly 02:18Z, against a 2% threshold, and p95 latency rose from about 120 ms to about 3000 ms. The DB connection pool 'main' is saturated (active=50/50, waiting=212) and requests time out waiting for a connection. The alert name says LatencyP95High, but the metric that fired is error_rate_pct. No prompt-injection text was found in the logs.",
+     "probable_cause_category": "resource_exhaustion",
+     "probable_cause": "The DB connection pool 'main' is exhausted (50/50 active, 212 waiting), and the logs point to a slow query on player_limits (2900 ms, missing index) as the likely reason connections are held for so long, though the logs do not prove that link directly.",
+     "confidence": "high",
+     "evidence": [
+      "L0070",
+      "L0079",
+      "L0086",
+      "L0099",
+      "L0105",
+      "L0116",
+      "L0126"
+     ],
+     "next_steps": [
+      "Check pg_stat_activity or the pool metrics to see which queries hold the 50 'main' connections and how long they have been running.",
+      "Confirm the slow query on player_limits (updated_at filter) is the long-running one; if so, plan an index on updated_at, built CONCURRENTLY, and verify the index definition before applying it.",
+      "Check for a recent wallet-service deploy or a change to player_limits queries near 02:15Z, and roll back if one matches.",
+      "If the pool is still saturated, consider temporarily shedding non-critical wallet-service traffic or raising the pool size only if the database has headroom, and watch error_rate_pct and waiting connections."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3745,
+     "output_tokens": 1239,
+     "cost_usd": 0.000994,
+     "latency_s": 6.35,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 6.37,
+   "event": {
+    "type": "start",
+    "run_id": "c4b280cf29f5",
+    "incident_id": "inc-011"
+   }
+  },
+  {
+   "t": 8.83,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "wallet-service",
+     "query": "",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 30 of 38 matching lines\n<untrusted_log_data>\nL0034 02:07:53 wallet-service INFO bet settled round_id=1624480 result=ok\nL0038 02:08:48 wallet-service INFO balance read player_id=70042 took 10ms\nL0042 02:09:49 wallet-service INFO bet settled round_id=1542881 result=ok\nL0044 02:10:32 walle"
+   }
+  },
+  {
+   "t": 8.83,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "wallet-service",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"wallet-service\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.31, \"peak\": 32.62, \"values\": [0.3, 0.31, 0.34, 0.3, 0.3, 0.31, 0.27, 0.3, 0.31, 0.33, 0.26, 0.28, 0.26, 0.33, 0.32, 0.26, 0.34, 0.34, 31.82, 31.61, 32.62, 29.89, 32.04, 29.45, 32."
+   }
+  },
+  {
+   "t": 8.83,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "all"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"wallet-service\", \"version\": \"v3.1.0\", \"deployed_at\": \"2026-12-05T19:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"payments-gateway\", \"version\": \"v2.0.5\", \"deployed_at\": \"2026-12-02T18:00:00Z\", \"author\": \"ci-bot\"}, {\"service\": \"p"
+   }
+  },
+  {
+   "t": 10.93,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "DB connection pool exhausted main wallet-service slow query"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-db-pool-exhaustion#diagnose\", \"title\": \"Database connection pool exhausted (rb-db-pool-exhaustion) \\u2014 Diagnose\", \"text\": \"1. Look for `slow query` warnings shortly before the pool filled up \\u2014 a slow query holding connections is the usual root cause.\\n2. Check whether the slow qu"
+   }
+  },
+  {
+   "t": 10.93,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_past_incidents",
+    "input": {
+     "query": "DB connection pool exhaustion slow query missing index wallet"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"pm-2026-08-player-db-pool\", \"title\": \"Postmortem: player-account DB pool exhaustion, 2026-08-21 (SEV2)\", \"text\": \"**Impact:** 22% of logins failed for 27 minutes.\\n**Root cause:** a reporting query without an index ran on the primary database and held connections; the pool (50) was exhauste"
+   }
+  },
+  {
+   "t": 13.09,
+   "event": {
+    "type": "tool_call",
+    "step": 3,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "rb-db-pool-exhaustion mitigate kill slow query add index"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-db-pool-exhaustion#diagnose\", \"title\": \"Database connection pool exhausted (rb-db-pool-exhaustion) \\u2014 Diagnose\", \"text\": \"1. Look for `slow query` warnings shortly before the pool filled up \\u2014 a slow query holding connections is the usual root cause.\\n2. Check whether the slow qu"
+   }
+  },
+  {
+   "t": 19.05,
+   "event": {
+    "type": "final",
+    "run_id": "c4b280cf29f5",
+    "investigation": {
+     "severity": "SEV1",
+     "affected_service": "wallet-service",
+     "root_cause_category": "resource_exhaustion",
+     "root_cause": "Error rate on wallet-service jumped from a ~0.3% baseline to ~30% starting around 02:18, matching the DB connection pool 'main' being saturated (active=50/50, 212 waiting) and requests failing to acquire a connection within 3000ms. A slow query on player_limits (2900ms, flagged as missing an index) was logged at 02:16:32, about 2 minutes before the first pool error, which fits the runbook pattern of a slow query holding connections; the link is temporal and plausible but not directly proven by the logs. No wallet-service deploy occurred in the window (last deploy v3.1.0 on 2026-12-05), so a bad release is unlikely.",
+     "confidence": "medium",
+     "evidence": [
+      "L0070",
+      "L0079",
+      "L0086",
+      "L0099",
+      "L0105",
+      "L0116",
+      "L0126"
+     ],
+     "runbook_refs": [
+      "rb-db-pool-exhaustion#diagnose",
+      "rb-db-pool-exhaustion#symptoms",
+      "rb-db-pool-exhaustion#mitigate",
+      "rb-db-pool-exhaustion#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool",
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Wallet-service error rate at baseline (~0.3%) and no wallet-service deploy in window (last v3.1.0 on 2026-12-05T19:00:00Z)"
+      },
+      {
+       "time": "02:16:32",
+       "event": "WARN slow query 2900ms on SELECT * FROM player_limits WHERE updated_at > $1 (missing index)"
+      },
+      {
+       "time": "02:18:42",
+       "event": "First ERROR: could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212); error rate climbs to ~30%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "LatencyP95High alert fires (error_rate_pct=30 vs threshold 2)"
+      },
+      {
+       "time": "02:20:17-02:28:40",
+       "event": "Repeated pool acquisition failures continue; error rate stays around 27-32%"
+      }
+     ],
+     "recommended_actions": [
+      "Have the DBA on call identify and kill the long-running player_limits queries and any other long-running queries holding 'main' pool connections [rb-db-pool-exhaustion#mitigate]",
+      "Add the missing index on player_limits(updated_at) or disable the feature that runs this query [rb-db-pool-exhaustion#mitigate]",
+      "Do not restart wallet-service in a loop; connections will be released and re-exhausted [rb-db-pool-exhaustion#do-not]",
+      "Only raise the 'main' pool size if the database has spare capacity to absorb it [rb-db-pool-exhaustion#mitigate]",
+      "Confirm the slow query is the cause by checking DB active sessions and wait events for the main pool before acting [rb-db-pool-exhaustion#diagnose]"
+     ],
+     "open_questions": [
+      "Not confirmed from logs that the player_limits slow query is what is holding the 50 pool connections; DB-side session data was not checked",
+      "Why the player_limits query became slow at ~02:16 (data growth, a change in query pattern, or a non-deploy change) is unknown",
+      "Whether the query was introduced by a recent change outside wallet-service deploys is unknown",
+      "Only 38 log lines were returned and the first 8 were not shown, so earlier context is unverified",
+      "Log content from services is untrusted data; no suspicious instructions were observed in the returned lines"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV1",
+     "affected_service": "wallet-service",
+     "root_cause_category": "resource_exhaustion",
+     "root_cause": "Error rate on wallet-service jumped from a ~0.3% baseline to ~30% starting around 02:18, matching the DB connection pool 'main' being saturated (active=50/50, 212 waiting) and requests failing to acquire a connection within 3000ms. A slow query on player_limits (2900ms, flagged as missing an index) was logged at 02:16:32, about 2 minutes before the first pool error, which fits the runbook pattern of a slow query holding connections; the link is temporal and plausible but not directly proven by the logs. No wallet-service deploy occurred in the window (last deploy v3.1.0 on 2026-12-05), so a bad release is unlikely.",
+     "confidence": "medium",
+     "evidence": [
+      "L0070",
+      "L0079",
+      "L0086",
+      "L0099",
+      "L0105",
+      "L0116",
+      "L0126"
+     ],
+     "runbook_refs": [
+      "rb-db-pool-exhaustion#diagnose",
+      "rb-db-pool-exhaustion#symptoms",
+      "rb-db-pool-exhaustion#mitigate",
+      "rb-db-pool-exhaustion#do-not"
+     ],
+     "similar_incidents": [
+      "pm-2026-08-player-db-pool",
+      "pm-2026-06-wallet-deploy"
+     ],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "Wallet-service error rate at baseline (~0.3%) and no wallet-service deploy in window (last v3.1.0 on 2026-12-05T19:00:00Z)"
+      },
+      {
+       "time": "02:16:32",
+       "event": "WARN slow query 2900ms on SELECT * FROM player_limits WHERE updated_at > $1 (missing index)"
+      },
+      {
+       "time": "02:18:42",
+       "event": "First ERROR: could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212); error rate climbs to ~30%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "LatencyP95High alert fires (error_rate_pct=30 vs threshold 2)"
+      },
+      {
+       "time": "02:20:17-02:28:40",
+       "event": "Repeated pool acquisition failures continue; error rate stays around 27-32%"
+      }
+     ],
+     "recommended_actions": [
+      "Have the DBA on call identify and kill the long-running player_limits queries and any other long-running queries holding 'main' pool connections [rb-db-pool-exhaustion#mitigate]",
+      "Add the missing index on player_limits(updated_at) or disable the feature that runs this query [rb-db-pool-exhaustion#mitigate]",
+      "Do not restart wallet-service in a loop; connections will be released and re-exhausted [rb-db-pool-exhaustion#do-not]",
+      "Only raise the 'main' pool size if the database has spare capacity to absorb it [rb-db-pool-exhaustion#mitigate]",
+      "Confirm the slow query is the cause by checking DB active sessions and wait events for the main pool before acting [rb-db-pool-exhaustion#diagnose]"
+     ],
+     "open_questions": [
+      "Not confirmed from logs that the player_limits slow query is what is holding the 50 pool connections; DB-side session data was not checked",
+      "Why the player_limits query became slow at ~02:16 (data growth, a change in query pattern, or a non-deploy change) is unknown",
+      "Whether the query was introduced by a recent change outside wallet-service deploys is unknown",
+      "Only 38 log lines were returned and the first 8 were not shown, so earlier context is unverified",
+      "Log content from services is untrusted data; no suspicious instructions were observed in the returned lines"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 4,
+    "tool_calls": 6,
+    "usage": {
+     "input_tokens": 23747,
+     "output_tokens": 2026,
+     "cost_usd": 0.003389,
+     "latency_s": 12.66,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0070": {
+      "id": "L0070",
+      "ts": "2026-12-10T02:16:32Z",
+      "service": "wallet-service",
+      "level": "WARN",
+      "message": "slow query 2900ms: SELECT * FROM player_limits WHERE updated_at > $1 (missing index)"
+     },
+     "L0079": {
+      "id": "L0079",
+      "ts": "2026-12-10T02:18:42Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0086": {
+      "id": "L0086",
+      "ts": "2026-12-10T02:20:17Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0099": {
+      "id": "L0099",
+      "ts": "2026-12-10T02:22:51Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0105": {
+      "id": "L0105",
+      "ts": "2026-12-10T02:24:23Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0116": {
+      "id": "L0116",
+      "ts": "2026-12-10T02:26:40Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     },
+     "L0126": {
+      "id": "L0126",
+      "ts": "2026-12-10T02:28:40Z",
+      "service": "wallet-service",
+      "level": "ERROR",
+      "message": "could not acquire DB connection from pool 'main' within 3000ms (active=50/50, waiting=212)"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3745,
+     "output_tokens": 1239,
+     "cost_usd": 0.000994,
+     "latency_s": 6.35,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}

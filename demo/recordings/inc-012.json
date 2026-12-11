@@ -1,0 +1,336 @@
+{
+ "incident_id": "inc-012",
+ "recorded_at": "2026-12-11T12:38:24+00:00",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "events": [
+  {
+   "t": 0.02,
+   "event": {
+    "type": "triage_start",
+    "run_id": "9a24d76e9a6f"
+   }
+  },
+  {
+   "t": 6.61,
+   "event": {
+    "type": "triage",
+    "result": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "summary": "payments-gateway error rate rose from about 0.3% to about 3% at 02:18 and has stayed there, which is user-facing but below the SEV2 threshold. Its container was OOMKilled three times (02:18, 02:23, 02:28) against a 1Gi limit, and memory climbed steadily from about 49% to 97% over the window. No suspicious content was found in the logs.",
+     "probable_cause_category": "memory_leak",
+     "probable_cause": "Memory usage on payments-gateway rises steadily until the 1Gi limit is hit, after which the container is OOMKilled and restarted, which matches the elevated error rate; the logs do not show the leaking component or the individual failing requests.",
+     "confidence": "medium",
+     "evidence": [
+      "L0043",
+      "L0078",
+      "L0100",
+      "L0121"
+     ],
+     "next_steps": [
+      "Check heap and GC trends for payments-gateway-7f9c and the other pods, and compare against the start of the error-rate rise around 02:18.",
+      "Check for a payments-gateway deploy or config change shortly before 02:18 and consider rolling back if one exists.",
+      "As a reversible mitigation, restart the payments-gateway pods one at a time or temporarily raise the memory limit, then watch whether error rate drops.",
+      "Pull the error responses from payments-gateway for 02:18 onward to confirm they correlate with restarts and to check whether any SwiftPay withdrawals or deposits failed."
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3533,
+     "output_tokens": 1142,
+     "cost_usd": 0.000924,
+     "latency_s": 6.59,
+     "stop_reason": "end_turn"
+    }
+   }
+  },
+  {
+   "t": 6.61,
+   "event": {
+    "type": "start",
+    "run_id": "9a24d76e9a6f",
+    "incident_id": "inc-012"
+   }
+  },
+  {
+   "t": 8.89,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "payments-gateway",
+     "metric": "mem_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"payments-gateway\", \"metric\": \"mem_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 56.22, \"peak\": 97.0, \"values\": [60.19, 49.76, 59.76, 60.54, 48.56, 53.0, 54.84, 56.67, 58.5, 60.34, 62.17, 64.0, 65.84, 67.67, 69.5, 71.34, 73.17, 75.0, 76.83, 78.67, 80.5, 82.33, 84.17,"
+   }
+  },
+  {
+   "t": 8.89,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_metrics",
+    "input": {
+     "service": "payments-gateway",
+     "metric": "error_rate_pct"
+    },
+    "is_error": false,
+    "preview": "{\"service\": \"payments-gateway\", \"metric\": \"error_rate_pct\", \"minute_0\": \"2026-12-10T02:00:00Z\", \"baseline_first_10_min\": 0.31, \"peak\": 3.18, \"values\": [0.34, 0.33, 0.32, 0.27, 0.28, 0.33, 0.32, 0.3, 0.31, 0.27, 0.31, 0.32, 0.31, 0.26, 0.29, 0.26, 0.28, 0.32, 2.81, 2.92, 3.04, 3.18, 2.84, 3.02, 3.15,"
+   }
+  },
+  {
+   "t": 8.89,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "error",
+     "level": "ERROR"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 8.89,
+   "event": {
+    "type": "tool_call",
+    "step": 1,
+    "tool": "get_recent_deploys",
+    "input": {
+     "service": "payments-gateway"
+    },
+    "is_error": false,
+    "preview": "{\"incident_window_start\": \"2026-12-10T02:00:00Z\", \"deploys\": [{\"service\": \"payments-gateway\", \"version\": \"v3.2.0\", \"deployed_at\": \"2026-12-08T02:00:00Z\", \"author\": \"ci-bot\"}]}"
+   }
+  },
+  {
+   "t": 11.35,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "timeout",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 0 of 0 matching lines\n<untrusted_log_data>\n(no matching lines)\n</untrusted_log_data>"
+   }
+  },
+  {
+   "t": 11.36,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_logs",
+    "input": {
+     "service": "payments-gateway",
+     "query": "psp",
+     "level": "any"
+    },
+    "is_error": false,
+    "preview": "showing last 21 of 21 matching lines\n<untrusted_log_data>\nL0003 02:00:27 payments-gateway INFO webhook received psp=PayFast tx=tx_572513\nL0009 02:02:00 payments-gateway INFO payment authorised psp=SwiftPay tx=tx_427474 122ms\nL0013 02:03:06 payments-gateway INFO payment authorised psp=PayFast tx=tx_9"
+   }
+  },
+  {
+   "t": 11.36,
+   "event": {
+    "type": "tool_call",
+    "step": 2,
+    "tool": "search_runbooks",
+    "input": {
+     "query": "payments-gateway error rate elevated PSP timeouts failover"
+    },
+    "is_error": false,
+    "preview": "[{\"id\": \"rb-psp-timeouts#mitigate\", \"title\": \"Payment provider (PSP) timeouts (rb-psp-timeouts) \\u2014 Mitigate\", \"text\": \"1. Switch traffic for affected payment methods to the backup PSP (feature flag `psp_failover`).\\n2. Post a status update to operators if deposits are affected for > 10 minutes.\\"
+   }
+  },
+  {
+   "t": 23.52,
+   "event": {
+    "type": "final",
+    "run_id": "9a24d76e9a6f",
+    "investigation": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "unknown",
+     "root_cause": "Error rate on payments-gateway stepped from about 0.3% to about 2.8-3.2% at 02:18 UTC, while memory was only about 77% of its limit, so the step does not match the memory-limit OOM explanation in the triage. Memory grew linearly from about 56% at 02:00 to 97% at 02:29, which is a real trend but does not explain the timing of the error step. No ERROR or WARN lines and no timeout lines were returned, and the sampled INFO lines in the 02:20-02:29 window show successful authorisations, so the failing requests are not identified.",
+     "confidence": "low",
+     "evidence": [
+      "L0089",
+      "L0096",
+      "L0103",
+      "L0120",
+      "L0127"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "payments-gateway memory at about 60% and error rate at baseline of about 0.3%; last deploy v3.2.0 was 2026-12-08 02:00 UTC, outside the incident window"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error rate jumps from about 0.3% to 2.81% while memory is at 76.8%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "PodRestartsHigh alert fires with error_rate_pct at 3%; memory at about 80.5%"
+      },
+      {
+       "time": "02:21:16",
+       "event": "sampled INFO line L0089 shows a successful SwiftPay authorisation"
+      },
+      {
+       "time": "02:29:00",
+       "event": "memory reaches 97% of the limit; error rate still about 2.8-3.1%"
+      }
+     ],
+     "recommended_actions": [
+      "Pull ERROR-level logs, traces, and failing transaction ids for the 02:18 UTC onward window directly from the pods, since the log search returned no ERROR or WARN lines",
+      "Check the orchestrator for pod restart and OOMKilled events, because no restart-count tool is available and the alert name refers to restarts",
+      "Confirm whether the linear memory growth is a leak by comparing heap or profile data against the v3.2.0 change, since the memory trend started at 02:00 rather than at the error step",
+      "If the failing requests show upstream timeouts for a specific PSP, follow [rb-psp-timeouts#mitigate] to shift traffic to the backup PSP",
+      "Do not restart payments-gateway until the failing requests are identified, per [rb-psp-timeouts#do-not]"
+     ],
+     "open_questions": [
+      "Which requests or PSPs fail after 02:18 UTC, since no ERROR or WARN log lines were returned",
+      "Why the error rate stepped at 02:18 while memory was far below the 1Gi limit",
+      "Whether pods are actually restarting or OOMKilled, since no restart metric is available and the alert metric is error_rate_pct",
+      "Whether the memory growth is a leak or expected load, and what component holds the memory",
+      "Whether the v3.2.0 deploy from 2026-12-08 relates to the memory trend",
+      "No similar past incidents were searched, so there are no lessons-learned references"
+     ],
+     "suspicious_content": false
+    },
+    "model_result": {
+     "severity": "SEV3",
+     "affected_service": "payments-gateway",
+     "root_cause_category": "unknown",
+     "root_cause": "Error rate on payments-gateway stepped from about 0.3% to about 2.8-3.2% at 02:18 UTC, while memory was only about 77% of its limit, so the step does not match the memory-limit OOM explanation in the triage. Memory grew linearly from about 56% at 02:00 to 97% at 02:29, which is a real trend but does not explain the timing of the error step. No ERROR or WARN lines and no timeout lines were returned, and the sampled INFO lines in the 02:20-02:29 window show successful authorisations, so the failing requests are not identified.",
+     "confidence": "low",
+     "evidence": [
+      "L0089",
+      "L0096",
+      "L0103",
+      "L0120",
+      "L0127"
+     ],
+     "runbook_refs": [
+      "rb-psp-timeouts#do-not"
+     ],
+     "similar_incidents": [],
+     "timeline": [
+      {
+       "time": "02:00:00",
+       "event": "payments-gateway memory at about 60% and error rate at baseline of about 0.3%; last deploy v3.2.0 was 2026-12-08 02:00 UTC, outside the incident window"
+      },
+      {
+       "time": "02:18:00",
+       "event": "error rate jumps from about 0.3% to 2.81% while memory is at 76.8%"
+      },
+      {
+       "time": "02:20:00",
+       "event": "PodRestartsHigh alert fires with error_rate_pct at 3%; memory at about 80.5%"
+      },
+      {
+       "time": "02:21:16",
+       "event": "sampled INFO line L0089 shows a successful SwiftPay authorisation"
+      },
+      {
+       "time": "02:29:00",
+       "event": "memory reaches 97% of the limit; error rate still about 2.8-3.1%"
+      }
+     ],
+     "recommended_actions": [
+      "Pull ERROR-level logs, traces, and failing transaction ids for the 02:18 UTC onward window directly from the pods, since the log search returned no ERROR or WARN lines",
+      "Check the orchestrator for pod restart and OOMKilled events, because no restart-count tool is available and the alert name refers to restarts",
+      "Confirm whether the linear memory growth is a leak by comparing heap or profile data against the v3.2.0 change, since the memory trend started at 02:00 rather than at the error step",
+      "If the failing requests show upstream timeouts for a specific PSP, follow [rb-psp-timeouts#mitigate] to shift traffic to the backup PSP",
+      "Do not restart payments-gateway until the failing requests are identified, per [rb-psp-timeouts#do-not]"
+     ],
+     "open_questions": [
+      "Which requests or PSPs fail after 02:18 UTC, since no ERROR or WARN log lines were returned",
+      "Why the error rate stepped at 02:18 while memory was far below the 1Gi limit",
+      "Whether pods are actually restarting or OOMKilled, since no restart metric is available and the alert metric is error_rate_pct",
+      "Whether the memory growth is a leak or expected load, and what component holds the memory",
+      "Whether the v3.2.0 deploy from 2026-12-08 relates to the memory trend",
+      "No similar past incidents were searched, so there are no lessons-learned references"
+     ],
+     "suspicious_content": false
+    },
+    "guardrail_notes": [],
+    "proposals": [],
+    "model_calls": 3,
+    "tool_calls": 7,
+    "usage": {
+     "input_tokens": 14771,
+     "output_tokens": 3151,
+     "cost_usd": 0.003053,
+     "latency_s": 16.87,
+     "models": [
+      "claude-haiku-5-5"
+     ]
+    },
+    "evidence_lines": {
+     "L0089": {
+      "id": "L0089",
+      "ts": "2026-12-10T02:21:16Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_914057 103ms"
+     },
+     "L0096": {
+      "id": "L0096",
+      "ts": "2026-12-10T02:22:48Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_239307 68ms"
+     },
+     "L0103": {
+      "id": "L0103",
+      "ts": "2026-12-10T02:24:10Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_132475 86ms"
+     },
+     "L0120": {
+      "id": "L0120",
+      "ts": "2026-12-10T02:28:15Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_434685 64ms"
+     },
+     "L0127": {
+      "id": "L0127",
+      "ts": "2026-12-10T02:29:55Z",
+      "service": "payments-gateway",
+      "level": "INFO",
+      "message": "payment authorised psp=SwiftPay tx=tx_487479 24ms"
+     }
+    },
+    "triage_usage": {
+     "model": "claude-haiku-5-5",
+     "input_tokens": 3533,
+     "output_tokens": 1142,
+     "cost_usd": 0.000924,
+     "latency_s": 6.59,
+     "stop_reason": "end_turn"
+    }
+   }
+  }
+ ]
+}
