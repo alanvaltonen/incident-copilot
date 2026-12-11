@@ -524,6 +524,10 @@ function answerKey(inv) {
 
 class RefusedError extends Error {}
 
+window.addEventListener("hashchange", () => {     // back/forward and edited links switch the incident
+  const id = location.hash.slice(1);
+  if (id !== state.current?.id && state.incidents.some((i) => i.id === id)) selectIncident(id);
+});
 initModeSwitch();
 setLive(CFG.apiBase == null ? "off" : "waking");
 probeLive();
